@@ -1,0 +1,40 @@
+name: Bot auto-reply
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bot-reply
+  cancel-in-progress: false
+
+jobs:
+  reply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: নতুন মেসেজে উত্তর
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: node scripts/bot-reply.mjs
+
+      - name: State সংরক্ষণ
+        run: |
+          git config user.name "catalog-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/bot-state.json
+          if git diff --cached --quiet; then
+            echo "পরিবর্তন নেই"
+          else
+            git commit -m "bot: update reply state"
+            git push
+          fi
