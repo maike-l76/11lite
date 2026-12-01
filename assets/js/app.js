@@ -614,24 +614,57 @@ document.addEventListener('keydown', (e) => {
 
 window.addEventListener('hashchange', render);
 
-async function getJSON(url) {
-  const res = await fetch(url, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${url} ${res.status}`);
-  return res.json();
+// Fetch with a time limit, so a slow network cannot leave the page stuck
+async function getJSON(url, ms = 10000) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`${url} ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function showError() {
+  $('#view').innerHTML = `
+    <div class="empty">
+      <div class="big">⚠️</div>
+      ক্যাটালগ লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
+      <div class="retry"><button class="btn-ghost" id="retry">আবার চেষ্টা করুন</button></div>
+    </div>`;
+  $('#retry').onclick = () => { $('#view').innerHTML = skeletonHTML(); init(); };
+}
+
+function skeletonHTML() {
+  return `<div class="skeleton" aria-hidden="true"><div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div></div>`;
 }
 
 async function init() {
+  // 1. Show the last catalogue we saw straight away, so the page opens instantly
+  const cached = store.get('anonbar:catalogue', null);
+  if (cached?.apps) {
+    state.apps = cached.apps;
+    state.ads = cached.ads ?? null;
+    render();
+  }
+
+  // 2. Fetch fresh data in the background and update the view if it changed
   try {
     const [data, ads] = await Promise.all([
       getJSON('data/apps.json'),
       getJSON('data/ads.json').catch(() => null), // ads are optional
     ]);
-    state.apps = Array.isArray(data.apps) ? data.apps : [];
+    const apps = Array.isArray(data.apps) ? data.apps : [];
+    const changed = JSON.stringify(apps) !== JSON.stringify(state.apps);
+    state.apps = apps;
     state.ads = ads;
-    render();
+    store.set('anonbar:catalogue', { apps, ads });
+    if (!cached || changed) render();
   } catch (err) {
-    $('#view').innerHTML = `<div class="empty"><div class="big">⚠️</div>ক্যাটালগ লোড করা যায়নি। পরে আবার চেষ্টা করুন।</div>`;
     console.error(err);
+    if (!cached?.apps) showError();
   }
 }
 init();
