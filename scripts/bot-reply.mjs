@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
-// GitHub Actions থেকে চলে: নতুন Telegram মেসেজ পড়ে ব্যক্তিগত চ্যাটে স্বাগত বার্তা পাঠায়।
-// Real-time নয়; schedule অনুযায়ী (প্রতি ৫ মিনিট, GitHub-এর দেরি সহ) উত্তর আসে।
+// একটানা long polling: Telegram থেকে মেসেজ আসামাত্র উত্তর পাঠায়।
+// GitHub Actions job সর্বোচ্চ ~৬ ঘণ্টা চলে, তাই এই script ৩২০ মিনিট পর নিজে থেমে যায়;
+// পরের run (queue-তে থাকা) নিজে থেকে শুরু হয়।
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 if (!TOKEN) { console.error('TELEGRAM_BOT_TOKEN নেই'); process.exit(1); }
@@ -9,12 +10,15 @@ if (!TOKEN) { console.error('TELEGRAM_BOT_TOKEN নেই'); process.exit(1); }
 const API = `https://api.telegram.org/bot${TOKEN}`;
 const APP_URL = process.env.APP_URL || 'https://maike-l76.github.io/11lite/';
 const STATE_FILE = 'data/bot-state.json';
+const RUN_MINUTES = 320;
 const WELCOME = process.env.WELCOME_TEXT ||
   'স্বাগতম! 11Lite থেকে Android অ্যাপ ডাউনলোড করতে নিচের বোতামে চাপুন।';
 
 const state = existsSync(STATE_FILE)
   ? JSON.parse(readFileSync(STATE_FILE, 'utf8'))
   : { offset: 0 };
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function call(method, body) {
   const res = await fetch(`${API}/${method}`, {
@@ -27,32 +31,53 @@ async function call(method, body) {
   return json.result;
 }
 
-// webhook সেট থাকলে getUpdates কাজ করে না, তাই আগে যাচাই
+// webhook সেট থাকলে getUpdates কাজ করে না
 const info = await call('getWebhookInfo');
 if (info.url) {
-  console.error(`Webhook সেট আছে (${info.url}); getUpdates কাজ করবে না। আগে deleteWebhook চালান।`);
+  console.error(`Webhook সেট আছে (${info.url}); আগে deleteWebhook দরকার।`);
   process.exit(1);
 }
 
-const updates = await call('getUpdates', { offset: state.offset, timeout: 0, limit: 100 });
-console.log(`নতুন আপডেট: ${updates.length}`);
+const deadline = Date.now() + RUN_MINUTES * 60 * 1000;
+console.log(`শুরু। offset=${state.offset}, ${RUN_MINUTES} মিনিট চলবে।`);
 
-for (const u of updates) {
-  state.offset = Math.max(state.offset, u.update_id + 1);
-  const msg = u.message;
-  if (!msg || msg.chat?.type !== 'private') continue;
+while (Date.now() < deadline) {
+  let updates;
   try {
-    await call('sendMessage', {
-      chat_id: msg.chat.id,
-      text: WELCOME,
-      reply_markup: {
-        inline_keyboard: [[{ text: '📲 Apps খুলুন', web_app: { url: APP_URL } }]],
-      },
+    updates = await call('getUpdates', {
+      offset: state.offset,
+      timeout: 50,
+      limit: 100,
+      allowed_updates: ['message'],
     });
-    console.log(`উত্তর পাঠানো হয়েছে: chat ${msg.chat.id}`);
   } catch (err) {
-    console.error(`ব্যর্থ (chat ${msg.chat.id}): ${err.message}`);
+    console.error(err.message);
+    await sleep(5000);
+    continue;
+  }
+
+  for (const u of updates) {
+    state.offset = Math.max(state.offset, u.update_id + 1);
+    const msg = u.message;
+    if (!msg || msg.chat?.type !== 'private') continue;
+    try {
+      await call('sendMessage', {
+        chat_id: msg.chat.id,
+        text: WELCOME,
+        reply_markup: {
+          inline_keyboard: [[{ text: '📲 Apps খুলুন', web_app: { url: APP_URL } }]],
+        },
+      });
+      console.log(`উত্তর পাঠানো হয়েছে: chat ${msg.chat.id}`);
+    } catch (err) {
+      console.error(`ব্যর্থ (chat ${msg.chat.id}): ${err.message}`);
+    }
+  }
+
+  if (updates.length) {
+    writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
   }
 }
 
 writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
+console.log('সময় শেষ, run বন্ধ হচ্ছে।');

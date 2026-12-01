@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
 
+# একটি সময়ে একটি run; নতুন run queue-তে অপেক্ষা করবে (আগেরটি বন্ধ করবে না)
 concurrency:
   group: bot-reply
   cancel-in-progress: false
@@ -15,6 +16,7 @@ concurrency:
 jobs:
   reply:
     runs-on: ubuntu-latest
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
 
@@ -22,12 +24,13 @@ jobs:
         with:
           node-version: '20'
 
-      - name: নতুন মেসেজে উত্তর
+      - name: Long polling ও উত্তর
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         run: node scripts/bot-reply.mjs
 
       - name: State সংরক্ষণ
+        if: always()
         run: |
           git config user.name "catalog-bot"
           git config user.email "actions@users.noreply.github.com"
@@ -36,5 +39,6 @@ jobs:
             echo "পরিবর্তন নেই"
           else
             git commit -m "bot: update reply state"
+            git pull --rebase -q origin main || true
             git push
           fi
