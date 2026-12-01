@@ -15,4 +15,4 @@ jobs:
           if [ -z "$TELEGRAM_BOT_TOKEN" ]; then echo "Secret TELEGRAM_BOT_TOKEN নেই"; exit 1; fi
           curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setChatMenuButton" \
             -H 'Content-Type: application/json' \
-            -d "{\"menu_button\":{\"type\":\"web_app\",\"text\":\"Apps\",\"web_app\":{\"url\":\"${APP_URL}\"}}}"
+            -d "{\"menu_button\":{\"type\":\"web_app\",\"text\":\"Start\",\"web_app\":{\"url\":\"${APP_URL}\"}}}"
