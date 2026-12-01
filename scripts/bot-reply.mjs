@@ -12,9 +12,11 @@ const APP_URL = process.env.APP_URL || 'https://maike-l76.github.io/11lite/';
 const STATE_FILE = 'data/bot-state.json';
 const RUN_MINUTES = 320;
 const WELCOME = process.env.WELCOME_TEXT || [
-  'Welcome to *11Lite* — your trusted catalogue of lightweight Android apps.',
+  '*Welcome to Anonbar* 👋',
   '',
-  'Tap *Open Apps* below to browse, compare and download the latest versions.',
+  'Anonbar is a curated catalogue of lightweight Android apps, selected for speed, low data use and reliable performance.',
+  '',
+  'To get started, tap *Open Apps* below. You can browse the catalogue, compare versions and download the apps you need.',
 ].join('\n');
 
 const state = existsSync(STATE_FILE)

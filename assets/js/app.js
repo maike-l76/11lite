@@ -45,6 +45,8 @@ if (tg) {
   if (p.hint_color) root.setProperty('--muted', p.hint_color);
   if (p.secondary_bg_color) root.setProperty('--surface', p.secondary_bg_color);
   if (p.button_color) root.setProperty('--accent', p.button_color);
+  // Match the Telegram header to the app background (Bot API 6.1+; ignored if unsupported)
+  try { tg.setHeaderColor?.('bg_color'); tg.setBackgroundColor?.(p.bg_color ? p.bg_color : '#0b0d12'); } catch {}
   tg.BackButton.onClick(() => { location.hash = '#/'; });
 }
 
