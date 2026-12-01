@@ -1,15 +1,125 @@
 {
   "updatedAt": "2026-12-01T00:00:00.000Z",
   "apps": [
-    { "id": "sample-app-01", "name": "Sample Notes", "package": "com.example.notes", "version": "1.0.0", "category": "Productivity", "size": "12 MB", "minAndroid": "8.0", "icon": "", "description": "সহজ নোট লেখার অ্যাপ। এটি placeholder, নিজের APK দিয়ে বদলান।", "changelog": "প্রাথমিক সংস্করণ", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-01.apk" },
-    { "id": "sample-app-02", "name": "Sample Music", "package": "com.example.music", "version": "2.1.0", "category": "Media", "size": "25 MB", "minAndroid": "9.0", "icon": "", "description": "অফলাইন মিউজিক প্লেয়ার। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-02.apk" },
-    { "id": "sample-app-03", "name": "Sample Browser", "package": "com.example.browser", "version": "3.0.2", "category": "Tools", "size": "18 MB", "minAndroid": "8.0", "icon": "", "description": "দ্রুত ও হালকা ব্রাউজার। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-03.apk" },
-    { "id": "sample-app-04", "name": "Sample Fitness", "package": "com.example.fitness", "version": "1.4.0", "category": "Health", "size": "30 MB", "minAndroid": "9.0", "icon": "", "description": "ব্যায়াম ও স্টেপ ট্র্যাকার। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-04.apk" },
-    { "id": "sample-app-05", "name": "Sample Wallet", "package": "com.example.wallet", "version": "0.9.5", "category": "Finance", "size": "9 MB", "minAndroid": "8.0", "icon": "", "description": "খরচ ট্র্যাকার। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-05.apk" },
-    { "id": "sample-app-06", "name": "Sample Photo", "package": "com.example.photo", "version": "4.2.1", "category": "Media", "size": "40 MB", "minAndroid": "10.0", "icon": "", "description": "ফটো এডিটর। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-06.apk" },
-    { "id": "sample-app-07", "name": "Sample Learn", "package": "com.example.learn", "version": "1.0.3", "category": "Education", "size": "22 MB", "minAndroid": "8.0", "icon": "", "description": "ভাষা শেখার অ্যাপ। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-07.apk" },
-    { "id": "sample-app-08", "name": "Sample Files", "package": "com.example.files", "version": "2.0.0", "category": "Tools", "size": "6 MB", "minAndroid": "7.0", "icon": "", "description": "ফাইল ম্যানেজার। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-08.apk" },
-    { "id": "sample-app-09", "name": "Sample Chat", "package": "com.example.chat", "version": "5.1.0", "category": "Social", "size": "35 MB", "minAndroid": "9.0", "icon": "", "description": "এনক্রিপ্টেড মেসেজিং। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-09.apk" },
-    { "id": "sample-app-10", "name": "Sample Weather", "package": "com.example.weather", "version": "1.2.0", "category": "Tools", "size": "8 MB", "minAndroid": "8.0", "icon": "", "description": "আবহাওয়ার পূর্বাভাস। Placeholder।", "changelog": "", "updatedAt": "2026-12-01", "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/sample-app-10.apk" }
+    {
+      "id": "fb-lite-2",
+      "name": "Facebook 11 Lite 2",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.2.apk"
+    },
+    {
+      "id": "fb-lite-3",
+      "name": "Facebook 11 Lite 3",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.3.apk"
+    },
+    {
+      "id": "fb-lite-4",
+      "name": "Facebook 11 Lite 4",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.4.apk"
+    },
+    {
+      "id": "fb-lite-5",
+      "name": "Facebook 11 Lite 5",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.5.apk"
+    },
+    {
+      "id": "fb-lite-6",
+      "name": "Facebook 11 Lite 6",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.6.apk"
+    },
+    {
+      "id": "fb-lite-7",
+      "name": "Facebook 11 Lite 7",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.7.apk"
+    },
+    {
+      "id": "fb-lite-8",
+      "name": "Facebook 11 Lite 8",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.8.apk"
+    },
+    {
+      "id": "fb-lite-9",
+      "name": "Facebook 11 Lite 9",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.9.apk"
+    },
+    {
+      "id": "fb-lite-10",
+      "name": "Facebook 11 Lite 10",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.10.apk"
+    },
+    {
+      "id": "fb-lite-11",
+      "name": "Facebook 11 Lite 11",
+      "version": "2.0",
+      "category": "Social",
+      "size": "9.1 MB",
+      "icon": "",
+      "description": "Facebook 11 Lite — হালকা Facebook ক্লায়েন্ট। কম ডেটা ও কম স্টোরেজে চলে।",
+      "changelog": "Fb 11 lite V.2.0 রিলিজের অংশ",
+      "updatedAt": "2026-12-01",
+      "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/Fb-11-lite/Lite.11.apk"
+    }
   ]
 }
