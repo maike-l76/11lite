@@ -1,0 +1,30 @@
+name: অ্যাপ যোগ / আপডেট
+description: Catalogue-এ নতুন অ্যাপ বা আপডেট (maintainers only)
+title: "[App] "
+labels: ["app-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        একটি অ্যাপ অবজেক্ট বা অ্যাপের অ্যারে JSON আকারে দিন। একই `id` থাকলে পুরনো তথ্য আপডেট হবে।
+  - type: textarea
+    id: json
+    attributes:
+      label: App JSON
+      render: json
+      value: |
+        {
+          "id": "my-app",
+          "name": "My App",
+          "package": "com.example.myapp",
+          "version": "1.0.0",
+          "category": "Tools",
+          "size": "10 MB",
+          "minAndroid": "8.0",
+          "icon": "https://example.com/icon.png",
+          "description": "অ্যাপের বিবরণ",
+          "changelog": "",
+          "downloadUrl": "https://github.com/maike-l76/11lite/releases/download/v1.0.0/my-app.apk"
+        }
+    validations:
+      required: true

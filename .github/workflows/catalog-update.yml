@@ -1,0 +1,65 @@
+name: Update app catalogue
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: contains(github.event.issue.labels.*.name, 'app-submission')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      ISSUE_ASSOC: ${{ github.event.issue.author_association }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
+    steps:
+      - name: শুধু বিশ্বস্ত লেখকের issue অনুমোদিত
+        run: |
+          case "$ISSUE_ASSOC" in
+            OWNER|MEMBER|COLLABORATOR) echo "Trusted author" ;;
+            *) echo "Untrusted author: $ISSUE_ASSOC"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Catalogue আপডেট
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: node scripts/update-catalog.mjs
+
+      - name: Commit ও push
+        run: |
+          git config user.name "catalog-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/apps.json
+          if git diff --cached --quiet; then
+            echo "কোনো পরিবর্তন নেই"
+          else
+            git commit -m "catalog: update from issue #$ISSUE_NUMBER"
+            git push
+          fi
+
+      - name: Pages redeploy
+        run: gh workflow run deploy-pages.yml
+
+      - name: Issue বন্ধ ও নিশ্চিত করুন
+        if: success()
+        run: gh issue close "$ISSUE_NUMBER" --comment "✅ Catalogue আপডেট হয়েছে এবং Pages redeploy শুরু হয়েছে।"
+
+      - name: ব্যর্থ হলে জানান
+        if: failure()
+        run: gh issue comment "$ISSUE_NUMBER" --body "❌ Catalogue আপডেট ব্যর্থ। Actions log দেখুন এবং JSON ঠিক করে issue এডিট করুন।"

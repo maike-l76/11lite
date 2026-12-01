@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>11Lite Admin — Catalogue Helper</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <style>
+    main { display: grid; gap: 10px; }
+    label { font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+    input, select, textarea { padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); font: inherit; }
+    textarea { min-height: 160px; font-family: ui-monospace, monospace; font-size: 12px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    button, .btn-link { border: 0; background: var(--accent); color: #fff; padding: 10px 14px;
+      border-radius: 10px; cursor: pointer; font: inherit; }
+    .note { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <header class="topbar"><h1>Admin — Catalogue Helper</h1></header>
+  <main>
+    <p class="note">
+      এই পেজ কোনো ডেটা সেভ করে না। অ্যাপের তথ্য দিয়ে JSON বানান, তারপর GitHub-এ issue খুলুন।
+      GitHub-এ লগইন থাকতে হবে, এবং শুধু repo Owner/Member/Collaborator-এর issue প্রসেস হবে।
+    </p>
+    <label>ID (ছোট হাতের a-z, 0-9, -)<input id="f-id" placeholder="my-app"></label>
+    <label>নাম<input id="f-name"></label>
+    <label>Package name<input id="f-package" placeholder="com.example.app"></label>
+    <label>Version<input id="f-version" placeholder="1.0.0"></label>
+    <label>ক্যাটাগরি<input id="f-category" placeholder="Tools"></label>
+    <label>সাইজ<input id="f-size" placeholder="12 MB"></label>
+    <label>Min Android<input id="f-minAndroid" placeholder="8.0"></label>
+    <label>Icon URL (https)<input id="f-icon"></label>
+    <label>Download URL (https)<input id="f-downloadUrl"></label>
+    <label>বিবরণ<textarea id="f-description" style="min-height:70px"></textarea></label>
+    <label>নতুন কী<textarea id="f-changelog" style="min-height:50px"></textarea></label>
+    <div class="row">
+      <button id="gen">JSON বানান</button>
+      <button id="copy" type="button">Copy</button>
+      <a id="issue" class="btn-link" target="_blank" rel="noopener" href="#">GitHub Issue খুলুন</a>
+    </div>
+    <label>Output<textarea id="out" readonly></textarea></label>
+  </main>
+
+  <script>
+    const REPO = 'maike-l76/11lite';
+    const $ = (s) => document.querySelector(s);
+    const val = (id) => $('#f-' + id).value.trim();
+
+    function build() {
+      const app = {
+        id: val('id'), name: val('name'), package: val('package'), version: val('version'),
+        category: val('category'), size: val('size'), minAndroid: val('minAndroid'),
+        icon: val('icon'), downloadUrl: val('downloadUrl'),
+        description: $('#f-description').value.trim(), changelog: $('#f-changelog').value.trim()
+      };
+      Object.keys(app).forEach((k) => app[k] === '' && delete app[k]);
+      return JSON.stringify(app, null, 2);
+    }
+
+    $('#gen').onclick = (e) => {
+      e.preventDefault();
+      const json = build();
+      $('#out').value = json;
+      const params = new URLSearchParams({
+        template: 'add-app.yml',
+        title: `[App] ${val('name') || val('id')}`,
+        json: '```json\n' + json + '\n```'
+      });
+      $('#issue').href = `https://github.com/${REPO}/issues/new?${params}`;
+    };
+    $('#copy').onclick = () => navigator.clipboard.writeText($('#out').value);
+  </script>
+</body>
+</html>
