@@ -1,18 +1,21 @@
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
-// একটানা long polling: Telegram থেকে মেসেজ আসামাত্র উত্তর পাঠায়।
-// GitHub Actions job সর্বোচ্চ ~৬ ঘণ্টা চলে, তাই এই script ৩২০ মিনিট পর নিজে থেমে যায়;
-// পরের run (queue-তে থাকা) নিজে থেকে শুরু হয়।
+// Continuous long polling: replies as soon as a message arrives.
+// A GitHub Actions job runs up to ~6 hours, so this script stops itself
+// after 320 minutes; the next queued run picks up from the saved offset.
 
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
-if (!TOKEN) { console.error('TELEGRAM_BOT_TOKEN নেই'); process.exit(1); }
+if (!TOKEN) { console.error('TELEGRAM_BOT_TOKEN is not set'); process.exit(1); }
 
 const API = `https://api.telegram.org/bot${TOKEN}`;
 const APP_URL = process.env.APP_URL || 'https://maike-l76.github.io/11lite/';
 const STATE_FILE = 'data/bot-state.json';
 const RUN_MINUTES = 320;
-const WELCOME = process.env.WELCOME_TEXT ||
-  'Welcome to 11Lite! Tap the button below to browse and download Android apps.';
+const WELCOME = process.env.WELCOME_TEXT || [
+  'Welcome to *11Lite* — your trusted catalogue of lightweight Android apps.',
+  '',
+  'Tap *Open Apps* below to browse, compare and download the latest versions.',
+].join('\n');
 
 const state = existsSync(STATE_FILE)
   ? JSON.parse(readFileSync(STATE_FILE, 'utf8'))
@@ -31,15 +34,15 @@ async function call(method, body) {
   return json.result;
 }
 
-// webhook সেট থাকলে getUpdates কাজ করে না
+// getUpdates does not work while a webhook is set
 const info = await call('getWebhookInfo');
 if (info.url) {
-  console.error(`Webhook সেট আছে (${info.url}); আগে deleteWebhook দরকার।`);
+  console.error(`A webhook is set (${info.url}); call deleteWebhook first.`);
   process.exit(1);
 }
 
 const deadline = Date.now() + RUN_MINUTES * 60 * 1000;
-console.log(`শুরু। offset=${state.offset}, ${RUN_MINUTES} মিনিট চলবে।`);
+console.log(`Started. offset=${state.offset}, running for ${RUN_MINUTES} minutes.`);
 
 while (Date.now() < deadline) {
   let updates;
@@ -64,13 +67,14 @@ while (Date.now() < deadline) {
       await call('sendMessage', {
         chat_id: msg.chat.id,
         text: WELCOME,
+        parse_mode: 'Markdown',
         reply_markup: {
           inline_keyboard: [[{ text: '📲 Open Apps', web_app: { url: APP_URL } }]],
         },
       });
-      console.log(`উত্তর পাঠানো হয়েছে: chat ${msg.chat.id}`);
+      console.log(`Reply sent to chat ${msg.chat.id}`);
     } catch (err) {
-      console.error(`ব্যর্থ (chat ${msg.chat.id}): ${err.message}`);
+      console.error(`Failed (chat ${msg.chat.id}): ${err.message}`);
     }
   }
 
@@ -80,4 +84,4 @@ while (Date.now() < deadline) {
 }
 
 writeFileSync(STATE_FILE, JSON.stringify(state, null, 2) + '\n');
-console.log('সময় শেষ, run বন্ধ হচ্ছে।');
+console.log('Time limit reached, stopping this run.');
