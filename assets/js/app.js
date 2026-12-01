@@ -6,13 +6,13 @@ const state = { apps: [], q: '', cat: ALL };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-// শুধু https URL অনুমোদিত; অন্য কিছু হলে '#'
+// Only https URLs are allowed; anything else becomes '#'
 const safeUrl = (u) => {
   try { return new URL(u).protocol === 'https:' ? new URL(u).href : '#'; }
   catch { return '#'; }
 };
 
-// নাম থেকে স্থির একটি রঙ (hue) — প্রতিটি অ্যাপের আইকনের জন্য আলাদা
+// Stable hue per app name, used for fallback icons
 const hueOf = (s) => {
   let h = 0;
   for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360;
@@ -22,6 +22,18 @@ const hueOf = (s) => {
 const ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';
 const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>';
 const ICON_BACK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>';
+const ICON_WARN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>';
+const ICON_MAIL = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+
+/* ---------- Temp Mail: planned API (not implemented yet) ---------- */
+// These functions are the integration points for the upcoming feature.
+// Each one throws until the feature is enabled, so the UI can stay in "Coming soon" mode.
+const TempMail = {
+  enabled: false,
+  async createAddress() { throw new Error('Temp Mail is not available yet.'); },
+  async listMessages(_address) { throw new Error('Temp Mail is not available yet.'); },
+  async deleteAddress(_address) { throw new Error('Temp Mail is not available yet.'); },
+};
 
 if (tg) {
   tg.ready();
@@ -44,7 +56,7 @@ function icon(a, cls = 'ic') {
   return `<span class="${cls} fallback" style="--h:${h}">${esc((a.name || 'A')[0])}</span>`;
 }
 
-// icon লোড না হলে গ্রেডিয়েন্ট অক্ষর দেখান
+// If an icon fails to load, show a coloured letter instead
 function hookImages() {
   document.querySelectorAll('img.ic').forEach((img) => {
     const fb = () => {
@@ -64,7 +76,14 @@ function categories() {
   return [ALL, ...set];
 }
 
+function setTab(name) {
+  document.querySelectorAll('.tab').forEach((t) =>
+    t.classList.toggle('on', t.dataset.tab === name));
+}
+
 function renderList() {
+  setTab('apps');
+  $('#searchWrap').style.display = '';
   const q = state.q.trim().toLowerCase();
   const items = state.apps.filter((a) =>
     (state.cat === ALL || a.category === state.cat) &&
@@ -89,15 +108,20 @@ function renderList() {
           </div>
           ${ICON_CHEV}
         </a>`).join('')}</div>`
-    : `<div class="empty"><div class="big">🔎</div>No apps found</div>`;
+    : `<div class="empty"><div class="big">🔎</div>No apps match your search.</div>`;
   hookImages();
 }
 
 function renderDetail(id) {
+  setTab('apps');
+  $('#searchWrap').style.display = '';
   const a = state.apps.find((x) => x.id === id);
   $('#chips').innerHTML = '';
   $('#count').textContent = '';
-  if (!a) { $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>App not found</div>`; return; }
+  if (!a) {
+    $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>This app could not be found.</div>`;
+    return;
+  }
 
   const rows = [
     a.package && ['Package', a.package],
@@ -122,8 +146,8 @@ function renderDetail(id) {
       </div>
     </section>
 
-    <a class="btn" data-dl href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${ICON_DL} Download (APK)</a>
-    <p class="warn">⚠️ To install, you may need to allow "Unknown sources" in Android Settings.</p>
+    <a class="btn" data-dl href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${ICON_DL} Download APK</a>
+    <p class="warn">${ICON_WARN}<span>To install, allow "Install unknown apps" for your browser or Telegram in Android Settings.</span></p>
 
     <section class="section">
       <h3>Description</h3>
@@ -141,15 +165,45 @@ function renderDetail(id) {
   hookImages();
 }
 
+function renderTempMail() {
+  setTab('temp-mail');
+  $('#searchWrap').style.display = 'none';
+  $('#chips').innerHTML = '';
+  $('#count').textContent = '';
+  $('#view').innerHTML = `
+    <section class="tm-hero">
+      <div class="tm-icon">${ICON_MAIL}</div>
+      <span class="badge">Coming soon</span>
+      <h2>Temporary Email</h2>
+      <p>Create a disposable inbox in one tap, receive messages privately, and delete it when you are done.</p>
+    </section>
+
+    <div class="tm-address" aria-live="polite">
+      <span>No address yet</span>
+    </div>
+
+    <div class="tm-actions">
+      <button class="tm-btn" disabled data-action="create" aria-disabled="true">Create</button>
+      <button class="tm-btn" disabled data-action="refresh" aria-disabled="true">Refresh</button>
+      <button class="tm-btn" disabled data-action="delete" aria-disabled="true">Delete</button>
+    </div>
+
+    <section class="tm-inbox">
+      <div class="icon">📭</div>
+      Your inbox will appear here once this feature is launched.
+    </section>`;
+}
+
 function render() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   if (tg) parts[0] === 'app' ? tg.BackButton.show() : tg.BackButton.hide();
-  if (parts[0] === 'app' && parts[1]) renderDetail(decodeURIComponent(parts[1]));
+  if (parts[0] === 'temp-mail') renderTempMail();
+  else if (parts[0] === 'app' && parts[1]) renderDetail(decodeURIComponent(parts[1]));
   else renderList();
   window.scrollTo(0, 0);
 }
 
-// APK ডাউনলোড: Telegram-এর ভেতরে থাকলে বাইরের browser-এ খুলুন
+// Download links open in the external browser when running inside Telegram
 document.addEventListener('click', (e) => {
   const dl = e.target.closest('[data-dl]');
   if (dl && tg?.openLink) {
@@ -171,7 +225,7 @@ async function init() {
     state.apps = Array.isArray(data.apps) ? data.apps : [];
     render();
   } catch (err) {
-    $('#view').innerHTML = `<div class="empty"><div class="big">⚠️</div>Could not load the catalogue. Please try again later.</div>`;
+    $('#view').innerHTML = `<div class="empty"><div class="big">⚠️</div>The catalogue could not be loaded. Please try again later.</div>`;
     console.error(err);
   }
 }
