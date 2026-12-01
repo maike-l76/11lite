@@ -1,7 +1,7 @@
 const tg = window.Telegram?.WebApp;
 const $ = (s) => document.querySelector(s);
 const ALL = 'All';
-const state = { apps: [], q: '', cat: ALL, ads: null, adCursor: 0 };
+const state = { apps: [], cat: ALL, ads: null, adCursor: 0 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,9 +28,25 @@ const I = {
   back: svg('<path d="m15 6-6 6 6 6"/>'),
   warn: svg('<path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>'),
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
-  ext: svg('<path d="M14 4h6v6M10 14 20 4M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>', 'class="ext"'),
-  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>', 'stroke="#fff"'),
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
 };
+
+/* ---------- Theme ---------- */
+// Telegram tells us whether the user is in light or dark mode.
+// We switch the whole palette at once, so text and surfaces always match.
+const THEME_BG = { dark: '#0a0c11', light: '#f3f4f8' };
+
+function applyTheme() {
+  const scheme = tg?.colorScheme === 'light' || tg?.colorScheme === 'dark'
+    ? tg.colorScheme
+    : (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.dataset.theme = scheme;
+  document.querySelector('meta[name="color-scheme"]').content = scheme;
+  try {
+    tg?.setHeaderColor?.(scheme === 'light' ? '#ffffff' : '#12151d');
+    tg?.setBackgroundColor?.(THEME_BG[scheme]);
+  } catch {}
+}
 
 /* ---------- Temp Mail: planned API (not implemented yet) ---------- */
 // These functions are the integration points for the upcoming feature.
@@ -45,30 +61,25 @@ const TempMail = {
 if (tg) {
   tg.ready();
   tg.expand();
-  const root = document.documentElement.style;
-  const p = tg.themeParams || {};
-  if (p.bg_color) root.setProperty('--bg', p.bg_color);
-  if (p.text_color) root.setProperty('--fg', p.text_color);
-  if (p.hint_color) root.setProperty('--muted', p.hint_color);
-  if (p.secondary_bg_color) root.setProperty('--surface', p.secondary_bg_color);
-  if (p.button_color) root.setProperty('--accent', p.button_color);
-  // Match the Telegram header to the app background (Bot API 6.1+; ignored if unsupported)
-  try { tg.setHeaderColor?.('bg_color'); tg.setBackgroundColor?.(p.bg_color ? p.bg_color : '#0b0d12'); } catch {}
+  applyTheme();
+  tg.onEvent?.('themeChanged', applyTheme);
   tg.BackButton.onClick(() => { location.hash = '#/'; });
+} else {
+  applyTheme();
 }
 
 /* ---------- Icons ---------- */
 function icon(a, cls = 'ic') {
   const h = hueOf(a.name || 'A');
-  if (a.icon) {
+  if (a.icon && safeUrl(a.icon) !== '#') {
     return `<img class="${cls}" src="${esc(safeUrl(a.icon))}" alt="" loading="lazy" data-fb="${esc((a.name || 'A')[0])}" data-h="${h}">`;
   }
   return `<span class="${cls} fallback" style="--h:${h}">${esc((a.name || 'A')[0])}</span>`;
 }
 
-// If an icon fails to load, show a coloured letter instead
+// If an image fails to load, show a coloured letter instead
 function hookImages() {
-  document.querySelectorAll('img.ic, img.ad-img').forEach((img) => {
+  document.querySelectorAll('img.ic, img.ad-img, img.ad-banner-img').forEach((img) => {
     const fb = () => {
       const s = document.createElement('span');
       s.className = img.className + ' fallback';
@@ -102,7 +113,7 @@ function adMedia(ad, cls) {
     : `<span class="${cls} fallback" style="--h:${hueOf(ad.title)}">${esc(ad.title[0])}</span>`;
 }
 
-// Native ad row, styled like an app row so it fits the list
+// Native ad card, same shape as an app card so it blends into the list
 function adRow(ad) {
   return `
     <a class="card ad" href="${esc(safeUrl(ad.url))}" data-ext rel="noopener sponsored">
@@ -119,7 +130,7 @@ function adRow(ad) {
 // Wide banner shown on the app detail page
 function adBanner(ad) {
   const bg = ad.image && safeUrl(ad.image) !== '#'
-    ? `<img class="ad-banner-img" src="${esc(safeUrl(ad.image))}" alt="" loading="lazy">`
+    ? `<img class="ad-banner-img" src="${esc(safeUrl(ad.image))}" alt="" loading="lazy" data-fb="${esc(ad.title[0])}" data-h="${hueOf(ad.title)}">`
     : `<div class="ad-banner-fallback" style="--h:${hueOf(ad.title)}"></div>`;
   return `
     <a class="ad-banner" href="${esc(safeUrl(ad.url))}" data-ext rel="noopener sponsored">
@@ -168,6 +179,7 @@ function downloadWithAd(url, name) {
 
   let left = Math.max(1, Number(state.ads?.interstitialSeconds ?? 5));
   openModal(`
+    <div class="sheet-grip" aria-hidden="true"></div>
     <div class="sheet-head">
       <span class="sheet-title">${esc(name)}</span>
       <button class="icon-btn" data-close aria-label="বন্ধ করুন">${I.close}</button>
@@ -182,7 +194,7 @@ function downloadWithAd(url, name) {
       <span class="ad-cta">${esc(ad.cta || 'দেখুন')}</span>
     </a>
     <button class="btn" id="dl-go" disabled>
-      <span id="dl-label">অপেক্ষা করুন · <span id="dl-sec">${left}</span></span>
+      <span>অপেক্ষা করুন · <span id="dl-sec">${left}</span></span>
     </button>
     <p class="fine">ডাউনলোড প্রস্তুত হলে বোতামটি সক্রিয় হবে।</p>`);
 
@@ -231,21 +243,17 @@ function appRow(a) {
 
 function renderList() {
   setTab('apps');
-  $('#searchWrap').style.display = '';
-  const q = state.q.trim().toLowerCase();
-  const items = state.apps.filter((a) =>
-    (state.cat === ALL || a.category === state.cat) &&
-    (!q || `${a.name} ${a.description}`.toLowerCase().includes(q)));
+  const items = state.apps.filter((a) => state.cat === ALL || a.category === state.cat);
 
-  $('#count').textContent = `${state.apps.length} টি`;
+  $('#count').textContent = `${state.apps.length} টি অ্যাপ`;
   $('#chips').innerHTML = categories().map((c) =>
     `<button class="chip ${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
 
-  // Ads are interleaved every N apps, but not while searching so results stay relevant
+  // An ad every N apps
   const every = Math.max(2, Number(state.ads?.listEvery ?? 6));
   let html = '';
   items.forEach((a, i) => {
-    if (!q && i > 0 && i % every === 0) {
+    if (i > 0 && i % every === 0) {
       const ad = nextAd();
       if (ad) html += adRow(ad);
     }
@@ -253,17 +261,16 @@ function renderList() {
   });
 
   $('#view').innerHTML = items.length
-    ? `<div class="grid">${html}</div>`
-    : `<div class="empty"><div class="big">🔎</div>কোনো অ্যাপ মেলেনি।</div>`;
+    ? `<div class="list">${html}</div>`
+    : `<div class="empty"><div class="big">📦</div>এই ক্যাটাগরিতে কোনো অ্যাপ নেই।</div>`;
   hookImages();
 }
 
 function renderDetail(id) {
   setTab('apps');
-  $('#searchWrap').style.display = '';
   const a = state.apps.find((x) => x.id === id);
   $('#chips').innerHTML = '';
-  $('#count').textContent = '';
+  $('#count').textContent = 'অ্যাপের বিবরণ';
   if (!a) {
     $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>অ্যাপটি পাওয়া যায়নি।</div>`;
     return;
@@ -280,7 +287,7 @@ function renderDetail(id) {
   const banner = nextAd();
 
   $('#view').innerHTML = `
-    <a class="back" href="#/">${I.back} সব অ্যাপ</a>
+    <a class="back" href="#/">${I.back}<span>সব অ্যাপ</span></a>
 
     <section class="hero">
       ${icon(a, 'ic xl')}
@@ -307,20 +314,20 @@ function renderDetail(id) {
 
     ${a.changelog ? `<section class="section"><h3>নতুন কী</h3><p>${esc(a.changelog)}</p></section>` : ''}
 
+    ${rows.length ? `
     <section class="section">
       <h3>বিস্তারিত</h3>
       <dl class="info">
         ${rows.map(([k, v]) => `<div class="row"><dt>${esc(k)}</dt><dd class="${k === 'SHA-256' ? 'mono' : ''}">${esc(v)}</dd></div>`).join('')}
       </dl>
-    </section>`;
+    </section>` : ''}`;
   hookImages();
 }
 
 function renderTempMail() {
   setTab('temp-mail');
-  $('#searchWrap').style.display = 'none';
   $('#chips').innerHTML = '';
-  $('#count').textContent = '';
+  $('#count').textContent = 'শীঘ্রই আসছে';
   $('#view').innerHTML = `
     <section class="tm-hero">
       <div class="tm-icon">${I.mail}</div>
@@ -376,7 +383,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') closeModal();
 });
 
-$('#search').addEventListener('input', (e) => { state.q = e.target.value; renderList(); });
 window.addEventListener('hashchange', render);
 
 async function getJSON(url) {
