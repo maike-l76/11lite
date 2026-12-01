@@ -1,6 +1,6 @@
 const tg = window.Telegram?.WebApp;
 const $ = (s) => document.querySelector(s);
-const ALL = 'সব';
+const ALL = 'All';
 const state = { apps: [], q: '', cat: ALL };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) =>
@@ -70,7 +70,7 @@ function renderList() {
     (state.cat === ALL || a.category === state.cat) &&
     (!q || `${a.name} ${a.description}`.toLowerCase().includes(q)));
 
-  $('#count').textContent = `${state.apps.length} টি অ্যাপ`;
+  $('#count').textContent = `${state.apps.length} apps`;
   $('#chips').innerHTML = categories().map((c) =>
     `<button class="chip ${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
 
@@ -89,7 +89,7 @@ function renderList() {
           </div>
           ${ICON_CHEV}
         </a>`).join('')}</div>`
-    : `<div class="empty"><div class="big">🔎</div>কোনো অ্যাপ পাওয়া যায়নি</div>`;
+    : `<div class="empty"><div class="big">🔎</div>No apps found</div>`;
   hookImages();
 }
 
@@ -97,18 +97,18 @@ function renderDetail(id) {
   const a = state.apps.find((x) => x.id === id);
   $('#chips').innerHTML = '';
   $('#count').textContent = '';
-  if (!a) { $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>অ্যাপটি পাওয়া যায়নি</div>`; return; }
+  if (!a) { $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>App not found</div>`; return; }
 
   const rows = [
-    a.package && ['প্যাকেজ', a.package],
-    a.updatedAt && ['আপডেট', a.updatedAt],
+    a.package && ['Package', a.package],
+    a.updatedAt && ['Updated', a.updatedAt],
     a.minAndroid && ['Android', a.minAndroid + '+'],
-    a.size && ['সাইজ', a.size],
+    a.size && ['Size', a.size],
     a.sha256 && ['SHA-256', a.sha256],
   ].filter(Boolean);
 
   $('#view').innerHTML = `
-    <a class="back" href="#/">${ICON_BACK} সব অ্যাপ</a>
+    <a class="back" href="#/">${ICON_BACK} All apps</a>
     <section class="hero">
       ${icon(a, 'ic xl')}
       <div>
@@ -122,18 +122,18 @@ function renderDetail(id) {
       </div>
     </section>
 
-    <a class="btn" data-dl href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${ICON_DL} ডাউনলোড (APK)</a>
-    <p class="warn">⚠️ ইনস্টল করতে Android Settings-এ "Unknown sources" অনুমতি লাগতে পারে।</p>
+    <a class="btn" data-dl href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${ICON_DL} Download (APK)</a>
+    <p class="warn">⚠️ To install, you may need to allow "Unknown sources" in Android Settings.</p>
 
     <section class="section">
-      <h3>বিবরণ</h3>
+      <h3>Description</h3>
       <p>${esc(a.description)}</p>
     </section>
 
-    ${a.changelog ? `<section class="section"><h3>নতুন কী</h3><p>${esc(a.changelog)}</p></section>` : ''}
+    ${a.changelog ? `<section class="section"><h3>What's new</h3><p>${esc(a.changelog)}</p></section>` : ''}
 
     <section class="section">
-      <h3>তথ্য</h3>
+      <h3>Details</h3>
       <dl class="info">
         ${rows.map(([k, v]) => `<div class="row"><dt>${esc(k)}</dt><dd class="${k === 'SHA-256' ? 'mono' : ''}">${esc(v)}</dd></div>`).join('')}
       </dl>
@@ -171,7 +171,7 @@ async function init() {
     state.apps = Array.isArray(data.apps) ? data.apps : [];
     render();
   } catch (err) {
-    $('#view').innerHTML = `<div class="empty"><div class="big">⚠️</div>Catalogue লোড করা যায়নি। পরে আবার চেষ্টা করুন।</div>`;
+    $('#view').innerHTML = `<div class="empty"><div class="big">⚠️</div>Could not load the catalogue. Please try again later.</div>`;
     console.error(err);
   }
 }

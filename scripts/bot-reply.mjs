@@ -12,7 +12,7 @@ const APP_URL = process.env.APP_URL || 'https://maike-l76.github.io/11lite/';
 const STATE_FILE = 'data/bot-state.json';
 const RUN_MINUTES = 320;
 const WELCOME = process.env.WELCOME_TEXT ||
-  'স্বাগতম! 11Lite থেকে Android অ্যাপ ডাউনলোড করতে নিচের বোতামে চাপুন।';
+  'Welcome to 11Lite! Tap the button below to browse and download Android apps.';
 
 const state = existsSync(STATE_FILE)
   ? JSON.parse(readFileSync(STATE_FILE, 'utf8'))
@@ -65,7 +65,7 @@ while (Date.now() < deadline) {
         chat_id: msg.chat.id,
         text: WELCOME,
         reply_markup: {
-          inline_keyboard: [[{ text: '📲 Apps খুলুন', web_app: { url: APP_URL } }]],
+          inline_keyboard: [[{ text: '📲 Open Apps', web_app: { url: APP_URL } }]],
         },
       });
       console.log(`উত্তর পাঠানো হয়েছে: chat ${msg.chat.id}`);
