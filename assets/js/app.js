@@ -91,7 +91,7 @@ if (tg) {
   tg.expand();
   applyTheme();
   tg.onEvent?.('themeChanged', applyTheme);
-  tg.BackButton.onClick(() => { location.hash = '#/'; });
+  tg.BackButton?.onClick?.(() => { location.hash = '#/'; });
 } else {
   applyTheme();
 }
@@ -528,7 +528,7 @@ function route() {
   closeModal();
   clearInterval(tmTimer);
   const parts = location.hash.replace(/^#\/?/, '').split('/');
-  if (tg) parts[0] === 'app' ? tg.BackButton.show() : tg.BackButton.hide();
+  if (tg?.BackButton) parts[0] === 'app' ? tg.BackButton.show() : tg.BackButton.hide();
   if (parts[0] === 'temp-mail') renderTempMail();
   else if (parts[0] === 'app' && parts[1]) renderDetail(decodeURIComponent(parts[1]));
   else renderList();
