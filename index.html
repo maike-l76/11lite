@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="bn">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -7,34 +7,51 @@
   <title>Anonbar — Android Apps</title>
   <meta name="description" content="Anonbar: a curated catalogue of lightweight Android apps.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%235b7cfa%27/%3E%3Ctext x=%2750%25%27 y=%2763%25%27 text-anchor=%27middle%27 font-family=%27Arial%27 font-size=%2716%27 font-weight=%27700%27 fill=%27%23fff%27%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap">
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="logo">A</div>
-      <h1>Anonbar</h1>
-      <span class="sub" id="count"></span>
+      <div class="logo" aria-hidden="true">A</div>
+      <div class="brand-text">
+        <h1>Anonbar</h1>
+        <span class="sub">Android Apps</span>
+      </div>
+      <span class="count" id="count"></span>
     </div>
     <label class="search" id="searchWrap">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="search" type="search" placeholder="Search apps" aria-label="Search apps" autocomplete="off">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="অ্যাপ খুঁজুন" aria-label="অ্যাপ খুঁজুন" autocomplete="off">
     </label>
   </header>
-  <nav id="chips" class="chips" aria-label="Categories"></nav>
-  <main id="view" aria-live="polite"><p class="empty">Loading catalogue…</p></main>
 
-  <nav class="tabbar" aria-label="Main">
+  <nav id="chips" class="chips" aria-label="ক্যাটাগরি"></nav>
+
+  <main id="view" aria-live="polite">
+    <div class="skeleton" aria-hidden="true">
+      <div class="sk-row"></div><div class="sk-row"></div><div class="sk-row"></div>
+    </div>
+  </main>
+
+  <nav class="tabbar" aria-label="প্রধান মেনু">
     <a href="#/" class="tab" data-tab="apps">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
-      Apps
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+      <span>অ্যাপস</span>
     </a>
     <a href="#/temp-mail" class="tab" data-tab="temp-mail">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-      Temp Mail
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+      <span>টেম্প মেইল</span>
     </a>
   </nav>
+
+  <!-- Download interstitial (ad before APK download) -->
+  <div id="modal" class="modal" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title"></div>
+  </div>
 
   <script src="assets/js/app.js" defer></script>
 </body>

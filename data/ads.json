@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "interstitialSeconds": 5,
+  "listEvery": 6,
+  "creatives": [
+    {
+      "id": "house-catalogue",
+      "title": "পূর্ণ ক্যাটালগ দেখুন",
+      "body": "Anonbar-এর সব হালকা অ্যাপ এক জায়গায়।",
+      "cta": "খুলুন",
+      "image": "",
+      "url": "https://maike-l76.github.io/11lite/"
+    }
+  ]
+}
