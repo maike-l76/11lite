@@ -12,6 +12,17 @@ const safeUrl = (u) => {
   catch { return '#'; }
 };
 
+// নাম থেকে স্থির একটি রঙ (hue) — প্রতিটি অ্যাপের আইকনের জন্য আলাদা
+const hueOf = (s) => {
+  let h = 0;
+  for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return h;
+};
+
+const ICON_CHEV = '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg>';
+const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 21h16"/></svg>';
+const ICON_BACK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>';
+
 if (tg) {
   tg.ready();
   tg.expand();
@@ -20,22 +31,26 @@ if (tg) {
   if (p.bg_color) root.setProperty('--bg', p.bg_color);
   if (p.text_color) root.setProperty('--fg', p.text_color);
   if (p.hint_color) root.setProperty('--muted', p.hint_color);
-  if (p.secondary_bg_color) root.setProperty('--card', p.secondary_bg_color);
+  if (p.secondary_bg_color) root.setProperty('--surface', p.secondary_bg_color);
   if (p.button_color) root.setProperty('--accent', p.button_color);
   tg.BackButton.onClick(() => { location.hash = '#/'; });
 }
 
 function icon(a, cls = 'ic') {
-  if (a.icon) return `<img class="${cls}" src="${esc(safeUrl(a.icon))}" alt="" loading="lazy" data-fb="${esc((a.name || 'A')[0])}">`;
-  return `<span class="${cls} fallback">${esc((a.name || 'A')[0])}</span>`;
+  const h = hueOf(a.name || 'A');
+  if (a.icon) {
+    return `<img class="${cls}" src="${esc(safeUrl(a.icon))}" alt="" loading="lazy" data-fb="${esc((a.name || 'A')[0])}" data-h="${h}">`;
+  }
+  return `<span class="${cls} fallback" style="--h:${h}">${esc((a.name || 'A')[0])}</span>`;
 }
 
-// icon লোড না হলে প্রথম অক্ষর দেখান
+// icon লোড না হলে গ্রেডিয়েন্ট অক্ষর দেখান
 function hookImages() {
   document.querySelectorAll('img.ic').forEach((img) => {
     const fb = () => {
       const s = document.createElement('span');
       s.className = img.className + ' fallback';
+      s.style.setProperty('--h', img.dataset.h || 220);
       s.textContent = img.dataset.fb || 'A';
       img.replaceWith(s);
     };
@@ -55,6 +70,7 @@ function renderList() {
     (state.cat === ALL || a.category === state.cat) &&
     (!q || `${a.name} ${a.description}`.toLowerCase().includes(q)));
 
+  $('#count').textContent = `${state.apps.length} টি অ্যাপ`;
   $('#chips').innerHTML = categories().map((c) =>
     `<button class="chip ${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
 
@@ -62,41 +78,66 @@ function renderList() {
     ? `<div class="grid">${items.map((a) => `
         <a class="card" href="#/app/${encodeURIComponent(a.id)}">
           ${icon(a)}
-          <div>
+          <div class="card-body">
             <h3>${esc(a.name)}</h3>
             <p>${esc(a.description)}</p>
-            <small>v${esc(a.version)}${a.size ? ' · ' + esc(a.size) : ''}</small>
+            <div class="tags">
+              <span class="tag v">v${esc(a.version)}</span>
+              ${a.size ? `<span class="tag">${esc(a.size)}</span>` : ''}
+              ${a.category ? `<span class="tag">${esc(a.category)}</span>` : ''}
+            </div>
           </div>
+          ${ICON_CHEV}
         </a>`).join('')}</div>`
-    : `<p class="empty">কোনো অ্যাপ পাওয়া যায়নি</p>`;
+    : `<div class="empty"><div class="big">🔎</div>কোনো অ্যাপ পাওয়া যায়নি</div>`;
   hookImages();
 }
 
 function renderDetail(id) {
   const a = state.apps.find((x) => x.id === id);
   $('#chips').innerHTML = '';
-  if (!a) { $('#view').innerHTML = `<p class="empty">অ্যাপটি পাওয়া যায়নি</p>`; return; }
+  $('#count').textContent = '';
+  if (!a) { $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>অ্যাপটি পাওয়া যায়নি</div>`; return; }
+
+  const rows = [
+    a.package && ['প্যাকেজ', a.package],
+    a.updatedAt && ['আপডেট', a.updatedAt],
+    a.minAndroid && ['Android', a.minAndroid + '+'],
+    a.size && ['সাইজ', a.size],
+    a.sha256 && ['SHA-256', a.sha256],
+  ].filter(Boolean);
 
   $('#view').innerHTML = `
-    <a class="back" href="#/">← সব অ্যাপ</a>
+    <a class="back" href="#/">${ICON_BACK} সব অ্যাপ</a>
     <section class="hero">
       ${icon(a, 'ic xl')}
       <div>
         <h2>${esc(a.name)}</h2>
-        <p class="meta">v${esc(a.version)}${a.size ? ' · ' + esc(a.size) : ''}${a.minAndroid ? ' · Android ' + esc(a.minAndroid) + '+' : ''}</p>
+        <p class="meta">${esc(a.category || '')}</p>
+      </div>
+      <div class="pills">
+        <span class="tag v">v${esc(a.version)}</span>
+        ${a.size ? `<span class="tag">${esc(a.size)}</span>` : ''}
+        ${a.minAndroid ? `<span class="tag">Android ${esc(a.minAndroid)}+</span>` : ''}
       </div>
     </section>
-    <a class="btn" data-dl href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">⬇ ডাউনলোড (APK)</a>
-    <p class="warn">ইনস্টল করতে Android Settings-এ "Unknown sources" অনুমতি লাগতে পারে।</p>
-    <h3>বিবরণ</h3>
-    <p>${esc(a.description)}</p>
-    ${a.changelog ? `<h3>নতুন কী</h3><p>${esc(a.changelog)}</p>` : ''}
-    <h3>তথ্য</h3>
-    <dl class="info">
-      <dt>প্যাকেজ</dt><dd>${esc(a.package || '—')}</dd>
-      <dt>আপডেট</dt><dd>${esc(a.updatedAt || '—')}</dd>
-      ${a.sha256 ? `<dt>SHA-256</dt><dd class="mono">${esc(a.sha256)}</dd>` : ''}
-    </dl>`;
+
+    <a class="btn" data-dl href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${ICON_DL} ডাউনলোড (APK)</a>
+    <p class="warn">⚠️ ইনস্টল করতে Android Settings-এ "Unknown sources" অনুমতি লাগতে পারে।</p>
+
+    <section class="section">
+      <h3>বিবরণ</h3>
+      <p>${esc(a.description)}</p>
+    </section>
+
+    ${a.changelog ? `<section class="section"><h3>নতুন কী</h3><p>${esc(a.changelog)}</p></section>` : ''}
+
+    <section class="section">
+      <h3>তথ্য</h3>
+      <dl class="info">
+        ${rows.map(([k, v]) => `<div class="row"><dt>${esc(k)}</dt><dd class="${k === 'SHA-256' ? 'mono' : ''}">${esc(v)}</dd></div>`).join('')}
+      </dl>
+    </section>`;
   hookImages();
 }
 
@@ -105,6 +146,7 @@ function render() {
   if (tg) parts[0] === 'app' ? tg.BackButton.show() : tg.BackButton.hide();
   if (parts[0] === 'app' && parts[1]) renderDetail(decodeURIComponent(parts[1]));
   else renderList();
+  window.scrollTo(0, 0);
 }
 
 // APK ডাউনলোড: Telegram-এর ভেতরে থাকলে বাইরের browser-এ খুলুন
@@ -129,7 +171,7 @@ async function init() {
     state.apps = Array.isArray(data.apps) ? data.apps : [];
     render();
   } catch (err) {
-    $('#view').innerHTML = `<p class="empty">Catalogue লোড করা যায়নি। পরে আবার চেষ্টা করুন।</p>`;
+    $('#view').innerHTML = `<div class="empty"><div class="big">⚠️</div>Catalogue লোড করা যায়নি। পরে আবার চেষ্টা করুন।</div>`;
     console.error(err);
   }
 }
