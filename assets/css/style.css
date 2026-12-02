@@ -246,3 +246,9 @@ main { padding: 0 0 16px; max-width: 720px; margin: 0 auto; }
 .warn { display: flex; align-items: flex-start; gap: 6px; line-height: 1.5; }
 .back { white-space: nowrap; }
 .actions .btn-ghost { white-space: nowrap; }
+
+/* Temp Mail: list of browser services */
+.sites { display: grid; gap: 1px; background: var(--sep); border-radius: var(--r); overflow: hidden; }
+.site { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--sec); font-size: 14px; }
+.site:active { background: var(--surface-press, rgba(127,127,127,.12)); }
+.site-go { font-size: 12px; font-weight: 600; color: var(--link); }
