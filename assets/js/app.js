@@ -428,12 +428,12 @@ function renderList() {
   else if (state.cat !== ALL) items = items.filter((a) => a.category === state.cat);
   items = sortItems(items);
 
-  $('#chips').innerHTML = categories().map((c) =>
+  const chipsEl = $('#chips');
+  if (chipsEl) chipsEl.innerHTML = categories().map((c) =>
     `<button class="chip ${c === state.cat ? 'on' : ''}" data-cat="${esc(c)}">${esc(CHIP_LABEL[c] || c)}</button>`).join('');
 
   const toolbar = `
     <div class="toolbar">
-      <span class="tb-count">${items.length} apps</span>
       <label class="sort">Sort
         <select id="sort" aria-label="Sort by">
           <option value="name" ${state.sort === 'name' ? 'selected' : ''}>Name</option>
@@ -462,7 +462,7 @@ function renderList() {
 function renderDetail(id) {
   setTab('apps');
   const a = state.apps.find((x) => x.id === id);
-  $('#chips').innerHTML = '';
+  if ($('#chips')) $('#chips').innerHTML = '';
   if (!a) {
     $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>App not found.</div>`;
     return;
@@ -561,7 +561,7 @@ function startTmTimer() {
 
 function renderTempMail() {
   setTab('temp-mail');
-  $('#chips').innerHTML = '';
+  if ($('#chips')) $('#chips').innerHTML = '';
   const cur = currentAddress();
   const enabled = TempMail.enabled;
   const history = state.tm.history.filter((h) => h !== cur);
@@ -694,7 +694,7 @@ async function tmAction(action) {
       toast('Address deleted');
     }
   } catch (err) {
-    toast('Failed. Please try again');
+    toast(`Failed: ${String(err.message || err).slice(0, 80)}`);
     console.error(err);
   } finally {
     tmBusy = false;
