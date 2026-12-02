@@ -23,7 +23,7 @@ const state = {
   adCursor: 0,
   tm: {
     expiry: store.get('anonbar:tm:expiry', 600),
-    provider: store.get('anonbar:tm:provider', 'mailtm'),           // seconds
+    provider: 'mailtm',           // seconds
     history: store.get('anonbar:tm:history', []),          // [{address, createdAt, expiresAt}]
   },
 };
@@ -145,37 +145,15 @@ const PROVIDERS = {
       await tmFetch(`/accounts/${encodeURIComponent(entry.id)}`, { method: 'DELETE', token });
       tmTokens.delete(entry.address);
     },
-  },
-
-  onesec: {
-    name: '1secmail',
-    base: 'https://www.1secmail.com/api/v1/',
-    async create(expirySeconds) {
-      const [address] = await getJson(`${this.base}?action=genRandomMailbox&count=1`);
-      const [login, domain] = address.split('@');
-      const now = Date.now();
-      return { provider: 'onesec', address, login, domain, createdAt: now, expiresAt: now + expirySeconds * 1000 };
-    },
-    async list(entry) {
-      const q = `action=getMessages&login=${encodeURIComponent(entry.login)}&domain=${encodeURIComponent(entry.domain)}`;
-      const msgs = await getJson(`${this.base}?${q}`);
-      return msgs.map((m) => ({ id: String(m.id), from: { address: m.from }, subject: m.subject, intro: '' }));
-    },
-    async read(entry, msgId) {
-      const q = `action=readMessage&login=${encodeURIComponent(entry.login)}&domain=${encodeURIComponent(entry.domain)}&id=${encodeURIComponent(msgId)}`;
-      const m = await getJson(`${this.base}?${q}`);
-      return { subject: m.subject, from: { address: m.from }, text: m.textBody || m.body || '' };
-    },
-    async remove() { /* 1secmail has no delete endpoint; the address is dropped locally */ },
-  },
+  }
 };
 
-const providerOf = (entry) => PROVIDERS[entry?.provider || 'mailtm'];
+const providerOf = (entry) => PROVIDERS[entry?.provider] || PROVIDERS.mailtm;
 
 const TempMail = {
   enabled: true,
   providers: Object.keys(PROVIDERS),
-  createAddress(expirySeconds, provider = 'mailtm') { return PROVIDERS[provider].create(expirySeconds); },
+  createAddress(expirySeconds) { return PROVIDERS.mailtm.create(expirySeconds); },
   listMessages(entry) { return providerOf(entry).list(entry); },
   readMessage(entry, msgId) { return providerOf(entry).read(entry, msgId); },
   deleteAddress(entry) { return providerOf(entry).remove(entry); },
