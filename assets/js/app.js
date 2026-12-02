@@ -598,7 +598,13 @@ function renderTempMail() {
 
     <section class="tm-inbox" id="tm-inbox">
       ${cur ? '<p class="tm-empty">Loading inbox…</p>' : '<div class="icon">📭</div><p class="tm-empty">Create an address to see your inbox here.</p>'}
-    </section>`;
+    </section>
+    ${state.tm.failed ? `
+    <section class="section">
+      <h3>Use in browser</h3>
+      <p>This app could not reach the mail service from inside Telegram. You can still use it in your browser.</p>
+      <a class="btn" data-ext href="https://mail.tm/" rel="noopener" style="margin:10px 0 0">Open mail.tm</a>
+    </section>` : ''}`;
 
   startTmTimer();
   if (cur) loadInbox(cur);
@@ -658,6 +664,7 @@ async function tmAction(action) {
     if (action === 'create') {
       toast('Creating address…');
       const entry = await TempMail.createAddress(state.tm.expiry, state.tm.provider);
+      state.tm.failed = false;
       state.tm.history = [entry, ...state.tm.history].slice(0, 20);
       store.set('anonbar:tm:history', state.tm.history);
       toast('New address created');
@@ -672,7 +679,8 @@ async function tmAction(action) {
       toast('Address deleted');
     }
   } catch (err) {
-    toast(`Failed: ${String(err.message || err).slice(0, 80)}`);
+    state.tm.failed = true;
+    toast('Could not connect to the mail service');
     console.error(err);
   } finally {
     tmBusy = false;
