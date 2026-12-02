@@ -22,7 +22,8 @@ const state = {
   ads: null,
   adCursor: 0,
   tm: {
-    expiry: store.get('anonbar:tm:expiry', 600),           // seconds
+    expiry: store.get('anonbar:tm:expiry', 600),
+    provider: store.get('anonbar:tm:provider', 'mailtm'),           // seconds
     history: store.get('anonbar:tm:history', []),          // [{address, createdAt, expiresAt}]
   },
 };
@@ -102,45 +103,82 @@ async function tmFetch(path, { method = 'GET', body, token } = {}) {
   return json;
 }
 
+const getJson = async (url, opts = {}) => {
+  const res = await fetch(url, opts);
+  const json = await res.json().catch(() => null);
+  if (!res.ok || json === null) throw new Error(`HTTP ${res.status}`);
+  return json;
+};
+
+const PROVIDERS = {
+  mailtm: {
+    name: 'mail.tm',
+    async token(entry) {
+      if (tmTokens.has(entry.address)) return tmTokens.get(entry.address);
+      const t = await tmFetch('/token', { method: 'POST', body: { address: entry.address, password: entry.password } });
+      tmTokens.set(entry.address, t.token);
+      return t.token;
+    },
+    async create(expirySeconds) {
+      const domains = await tmFetch('/domains?page=1');
+      const domain = (domains['hydra:member'] || []).find((d) => d.isActive)?.domain;
+      if (!domain) throw new Error('No mail domain available right now.');
+      const address = `${randomStr(10)}@${domain}`;
+      const password = randomStr(16, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
+      const acc = await tmFetch('/accounts', { method: 'POST', body: { address, password } });
+      const now = Date.now();
+      const entry = { provider: 'mailtm', id: acc.id, address, password, createdAt: now, expiresAt: now + expirySeconds * 1000 };
+      await this.token(entry);
+      return entry;
+    },
+    async list(entry) {
+      const token = await this.token(entry);
+      const res = await tmFetch('/messages?page=1', { token });
+      return (res['hydra:member'] || []).map((m) => ({ id: m.id, from: m.from, subject: m.subject, intro: m.intro }));
+    },
+    async read(entry, msgId) {
+      const token = await this.token(entry);
+      return tmFetch(`/messages/${encodeURIComponent(msgId)}`, { token });
+    },
+    async remove(entry) {
+      const token = await this.token(entry);
+      await tmFetch(`/accounts/${encodeURIComponent(entry.id)}`, { method: 'DELETE', token });
+      tmTokens.delete(entry.address);
+    },
+  },
+
+  onesec: {
+    name: '1secmail',
+    base: 'https://www.1secmail.com/api/v1/',
+    async create(expirySeconds) {
+      const [address] = await getJson(`${this.base}?action=genRandomMailbox&count=1`);
+      const [login, domain] = address.split('@');
+      const now = Date.now();
+      return { provider: 'onesec', address, login, domain, createdAt: now, expiresAt: now + expirySeconds * 1000 };
+    },
+    async list(entry) {
+      const q = `action=getMessages&login=${encodeURIComponent(entry.login)}&domain=${encodeURIComponent(entry.domain)}`;
+      const msgs = await getJson(`${this.base}?${q}`);
+      return msgs.map((m) => ({ id: String(m.id), from: { address: m.from }, subject: m.subject, intro: '' }));
+    },
+    async read(entry, msgId) {
+      const q = `action=readMessage&login=${encodeURIComponent(entry.login)}&domain=${encodeURIComponent(entry.domain)}&id=${encodeURIComponent(msgId)}`;
+      const m = await getJson(`${this.base}?${q}`);
+      return { subject: m.subject, from: { address: m.from }, text: m.textBody || m.body || '' };
+    },
+    async remove() { /* 1secmail has no delete endpoint; the address is dropped locally */ },
+  },
+};
+
+const providerOf = (entry) => PROVIDERS[entry?.provider || 'mailtm'];
+
 const TempMail = {
   enabled: true,
-
-  async token(entry) {
-    if (tmTokens.has(entry.address)) return tmTokens.get(entry.address);
-    const t = await tmFetch('/token', { method: 'POST', body: { address: entry.address, password: entry.password } });
-    tmTokens.set(entry.address, t.token);
-    return t.token;
-  },
-
-  async createAddress(expirySeconds) {
-    const domains = await tmFetch('/domains?page=1');
-    const domain = (domains['hydra:member'] || []).find((d) => d.isActive)?.domain;
-    if (!domain) throw new Error('No mail domain available right now.');
-    const address = `${randomStr(10)}@${domain}`;
-    const password = randomStr(16, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
-    const acc = await tmFetch('/accounts', { method: 'POST', body: { address, password } });
-    const now = Date.now();
-    const entry = { id: acc.id, address, password, createdAt: now, expiresAt: now + expirySeconds * 1000 };
-    await this.token(entry);
-    return entry;
-  },
-
-  async listMessages(entry) {
-    const token = await this.token(entry);
-    const res = await tmFetch('/messages?page=1', { token });
-    return res['hydra:member'] || [];
-  },
-
-  async readMessage(entry, msgId) {
-    const token = await this.token(entry);
-    return tmFetch(`/messages/${encodeURIComponent(msgId)}`, { token });
-  },
-
-  async deleteAddress(entry) {
-    const token = await this.token(entry);
-    await tmFetch(`/accounts/${encodeURIComponent(entry.id)}`, { method: 'DELETE', token });
-    tmTokens.delete(entry.address);
-  },
+  providers: Object.keys(PROVIDERS),
+  createAddress(expirySeconds, provider = 'mailtm') { return PROVIDERS[provider].create(expirySeconds); },
+  listMessages(entry) { return providerOf(entry).list(entry); },
+  readMessage(entry, msgId) { return providerOf(entry).read(entry, msgId); },
+  deleteAddress(entry) { return providerOf(entry).remove(entry); },
 };
 
 if (tg) {
@@ -537,6 +575,14 @@ function renderTempMail() {
     </section>
 
     <div class="tm-expiry">
+      <span>প্রদানকারী</span>
+      <div class="seg" role="radiogroup" aria-label="মেইল সেবা">
+        ${Object.entries(PROVIDERS).map(([k, v]) => `
+          <button class="seg-btn ${state.tm.provider === k ? 'on' : ''}" data-provider="${k}" role="radio" aria-checked="${state.tm.provider === k}">${esc(v.name)}</button>`).join('')}
+      </div>
+    </div>
+
+    <div class="tm-expiry">
       <span>মেয়াদ</span>
       <div class="seg" role="radiogroup" aria-label="ঠিকানার মেয়াদ">
         ${EXPIRY_OPTIONS.map(([s, label]) => `
@@ -564,7 +610,7 @@ function renderTempMail() {
           <li>
             <div class="h-main">
               <span class="h-addr">${esc(h.address)}</span>
-              <span class="h-date">${esc(relDate(h.createdAt ? new Date(h.createdAt).toISOString() : ''))}</span>
+              <span class="h-date">${esc(providerOf(h).name)} · ${esc(relDate(h.createdAt ? new Date(h.createdAt).toISOString() : ''))}</span>
             </div>
             <button class="icon-btn" data-copy="${esc(h.address)}" aria-label="কপি করুন">${I.copy}</button>
             <button class="icon-btn" data-tm-remove="${i}" aria-label="ইতিহাস থেকে মুছুন">${I.trash}</button>
@@ -633,7 +679,7 @@ async function tmAction(action) {
     const cur = currentAddress();
     if (action === 'create') {
       toast('ঠিকানা তৈরি হচ্ছে…');
-      const entry = await TempMail.createAddress(state.tm.expiry);
+      const entry = await TempMail.createAddress(state.tm.expiry, state.tm.provider);
       state.tm.history = [entry, ...state.tm.history].slice(0, 20);
       store.set('anonbar:tm:history', state.tm.history);
       toast('নতুন ঠিকানা তৈরি হয়েছে');
@@ -708,6 +754,15 @@ document.addEventListener('click', (e) => {
   // Temp mail: open one message
   const msg = e.target.closest('[data-msg]');
   if (msg) { openMessage(msg.dataset.msg); return; }
+
+  // Temp mail: provider choice
+  const prov = e.target.closest('[data-provider]');
+  if (prov) {
+    state.tm.provider = prov.dataset.provider;
+    store.set('anonbar:tm:provider', state.tm.provider);
+    renderTempMail();
+    return;
+  }
 
   // Temp mail: expiry choice
   const expiry = e.target.closest('[data-expiry]');
