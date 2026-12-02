@@ -444,3 +444,82 @@ main { max-width: 720px; margin: 0 auto; padding: 4px 16px 24px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* =========================================================
+   Simplified visual pass: flatter surfaces, calmer spacing,
+   one accent colour, clear hierarchy. Overrides above.
+   ========================================================= */
+:root {
+  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+html, body { background: var(--bg); }
+body { font-size: 15px; line-height: 1.5; }
+
+/* Header: quiet and flat */
+.topbar { border-bottom: 1px solid var(--border); background: var(--header-bg); }
+.topbar h1, .brand h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+.logo { box-shadow: none; }
+
+/* Category chips: plain pills */
+.chip { font-weight: 500; border-color: transparent; background: var(--surface-hover); }
+.chip.on { background: var(--fg); color: var(--bg); }
+
+/* List cards: flat, no lift, subtle border only */
+.card {
+  box-shadow: none; border-color: var(--border); background: var(--surface);
+  padding: 14px; gap: 14px;
+}
+.card:active { background: var(--surface-press); transform: none; }
+.card h3 { font-size: 15px; font-weight: 600; }
+.card p { font-size: 13px; line-height: 1.45; }
+.list { gap: 8px; }
+.grid { gap: 8px; }
+.tag { background: var(--tag-bg); font-weight: 500; }
+.tag.v { background: var(--accent-soft); color: var(--accent); }
+
+/* App icon: no shadow, consistent size */
+.ic { box-shadow: none; border-radius: 14px; }
+.ic.xl { border-radius: 22px; }
+
+/* Detail hero: calm, no gradient glow */
+.hero {
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: none; padding: 26px 18px 20px; gap: 12px;
+}
+.hero h2 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+.hero .meta { font-size: 13px; color: var(--muted); }
+
+/* Primary action: single solid colour, no glow */
+.btn {
+  background: var(--accent); color: var(--accent-fg);
+  box-shadow: none; height: 48px; border-radius: var(--radius-md);
+  font-size: 15px; font-weight: 600;
+}
+.btn:active { background: color-mix(in srgb, var(--accent) 88%, #000); transform: none; }
+.btn-ghost { height: 44px; border-radius: var(--radius-md); }
+
+/* Info sections: one clean block each */
+.section {
+  background: var(--surface); border: 1px solid var(--border);
+  box-shadow: none; border-radius: var(--radius-lg); padding: 14px 16px;
+}
+.section h3 { font-size: 12px; font-weight: 600; letter-spacing: .4px; margin-bottom: 8px; }
+.section p { font-size: 14px; line-height: 1.6; color: var(--fg-2); }
+.info .row { padding: 10px 0; font-size: 13px; }
+
+/* Bottom tab bar: simple two-tab style */
+.tabbar { box-shadow: none; border-top: 1px solid var(--border); background: var(--tabbar-bg); }
+.tab { font-size: 12px; font-weight: 500; }
+
+/* Search and toolbar */
+#search { box-shadow: none; border-radius: var(--radius-md); background: var(--surface); }
+.toolbar { margin-bottom: 10px; }
+.tb-count { font-size: 12px; }
+
+/* Ads: keep clearly labelled, but quieter */
+.ad-label { font-weight: 600; letter-spacing: .3px; }
+.card.ad { border-color: var(--ad-soft); }
