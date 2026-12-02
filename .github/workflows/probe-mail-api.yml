@@ -1,4 +1,4 @@
-name: Probe mail API
+name: Probe live site
 
 on:
   workflow_dispatch:
@@ -7,16 +7,9 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: mail.tm reachability and CORS
+      - name: Live files contain the expected build
         run: |
-          echo "== domains =="
-          curl -sS -m 20 -o /tmp/d.json -w "HTTP %{http_code}\n" https://api.mail.tm/domains?page=1 || true
-          head -c 300 /tmp/d.json; echo
-          echo "== CORS preflight from the Pages origin =="
-          curl -sS -m 20 -D - -o /dev/null -X OPTIONS https://api.mail.tm/accounts \
-            -H "Origin: https://maike-l76.github.io" \
-            -H "Access-Control-Request-Method: POST" \
-            -H "Access-Control-Request-Headers: content-type" | grep -i "HTTP/\|access-control" || echo "no CORS headers"
-      - name: 1secmail reachability and CORS
-        run: |
-          curl -sS -m 20 -D - -o /dev/null "https://www.1secmail.com/api/v1/?action=genRandomMailbox&count=1" -H "Origin: https://maike-l76.github.io" | grep -i "HTTP/\|access-control" || echo "no response headers"
+          curl -sS -m 30 https://maike-l76.github.io/11lite/assets/js/app.js?v=20261203a -o app.js
+          grep -c "TM_SITES" app.js
+          grep -c "Temporary email" app.js
+          curl -sS -m 30 https://maike-l76.github.io/11lite/index.html | grep -o 'app.js?v=[0-9a-z]*'

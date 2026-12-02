@@ -151,7 +151,7 @@ const PROVIDERS = {
 const providerOf = (entry) => PROVIDERS[entry?.provider] || PROVIDERS.mailtm;
 
 const TempMail = {
-  enabled: true,
+  enabled: false, // in-app creation blocked: mail.tm sends no CORS header to this origin
   providers: Object.keys(PROVIDERS),
   createAddress(expirySeconds) { return PROVIDERS.mailtm.create(expirySeconds); },
   listMessages(entry) { return providerOf(entry).list(entry); },
@@ -549,17 +549,19 @@ function renderTempMail() {
       <div class="tm-icon">${I.mail}</div>
       <span class="badge">${enabled ? 'Active' : 'Coming soon'}</span>
       <h2>Temporary Email</h2>
-      <p>Create a disposable inbox in one tap. The address expires automatically when its time is up.</p>
+      <p>Disposable email addresses. Choose a service below to create one in your browser.</p>
     </section>
 
+    ${enabled ? `
     <div class="tm-expiry">
       <span>Provider</span>
       <div class="seg" role="radiogroup" aria-label="Mail provider">
-        ${Object.entries(PROVIDERS).map(([k, v]) => `
-          <button class="seg-btn ${state.tm.provider === k ? 'on' : ''}" data-provider="${k}" role="radio" aria-checked="${state.tm.provider === k}">${esc(v.name)}</button>`).join('')}
+        \${Object.entries(PROVIDERS).map(([k, v]) => \`
+          <button class="seg-btn \${state.tm.provider === k ? 'on' : ''}" data-provider="\${k}" role="radio" aria-checked="\${state.tm.provider === k}">\${esc(v.name)}</button>\`).join('')}
       </div>
     </div>
 
+    ` : ''}
     <div class="tm-expiry">
       <span>Expires in</span>
       <div class="seg" role="radiogroup" aria-label="Address lifetime">
@@ -599,11 +601,10 @@ function renderTempMail() {
     <section class="tm-inbox" id="tm-inbox">
       ${cur ? '<p class="tm-empty">Loading inbox…</p>' : '<div class="icon">📭</div><p class="tm-empty">Create an address to see your inbox here.</p>'}
     </section>
-    ${state.tm.failed ? `
+    ${!enabled || state.tm.failed ? `
     <section class="section">
-      <h3>Use in browser</h3>
-      <p>This app could not reach the mail service from inside Telegram. You can still use it in your browser.</p>
-      <a class="btn" data-ext href="https://mail.tm/" rel="noopener" style="margin:10px 0 0">Open mail.tm</a>
+      <h3>Temporary email</h3>
+      <p>Inside Telegram, the mail services cannot be reached from this app. Open any service below in your browser to create an address.</p>
     </section>` : ''}
     <section class="section">
       <h3>Open a service in your browser</h3>
