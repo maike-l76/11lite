@@ -76,14 +76,71 @@ function applyTheme() {
   } catch {}
 }
 
-/* ---------- Temp Mail: planned API (not implemented yet) ---------- */
-// These functions are the integration points for the upcoming feature.
-// Each one throws until the feature is enabled, so the UI can stay in "Coming soon" mode.
+/* ---------- Temp Mail: mail.tm public API (browser-side, no backend) ---------- */
+// Mailboxes are created on mail.tm and expire on the device after the chosen time.
+const TM_API = 'https://api.mail.tm';
+const tmTokens = new Map(); // address -> bearer token (kept in memory only)
+
+const randomStr = (len, alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789') => {
+  const b = crypto.getRandomValues(new Uint8Array(len));
+  return Array.from(b, (x) => alphabet[x % alphabet.length]).join('');
+};
+
+async function tmFetch(path, { method = 'GET', body, token } = {}) {
+  const res = await fetch(TM_API + path, {
+    method,
+    headers: {
+      Accept: 'application/json',
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 204) return null;
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json['hydra:description'] || json.detail || `HTTP ${res.status}`);
+  return json;
+}
+
 const TempMail = {
-  enabled: false,
-  async createAddress(_expirySeconds) { throw new Error('Temp Mail is not available yet.'); },
-  async listMessages(_address) { throw new Error('Temp Mail is not available yet.'); },
-  async deleteAddress(_address) { throw new Error('Temp Mail is not available yet.'); },
+  enabled: true,
+
+  async token(entry) {
+    if (tmTokens.has(entry.address)) return tmTokens.get(entry.address);
+    const t = await tmFetch('/token', { method: 'POST', body: { address: entry.address, password: entry.password } });
+    tmTokens.set(entry.address, t.token);
+    return t.token;
+  },
+
+  async createAddress(expirySeconds) {
+    const domains = await tmFetch('/domains?page=1');
+    const domain = (domains['hydra:member'] || []).find((d) => d.isActive)?.domain;
+    if (!domain) throw new Error('No mail domain available right now.');
+    const address = `${randomStr(10)}@${domain}`;
+    const password = randomStr(16, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
+    const acc = await tmFetch('/accounts', { method: 'POST', body: { address, password } });
+    const now = Date.now();
+    const entry = { id: acc.id, address, password, createdAt: now, expiresAt: now + expirySeconds * 1000 };
+    await this.token(entry);
+    return entry;
+  },
+
+  async listMessages(entry) {
+    const token = await this.token(entry);
+    const res = await tmFetch('/messages?page=1', { token });
+    return res['hydra:member'] || [];
+  },
+
+  async readMessage(entry, msgId) {
+    const token = await this.token(entry);
+    return tmFetch(`/messages/${encodeURIComponent(msgId)}`, { token });
+  },
+
+  async deleteAddress(entry) {
+    const token = await this.token(entry);
+    await tmFetch(`/accounts/${encodeURIComponent(entry.id)}`, { method: 'DELETE', token });
+    tmTokens.delete(entry.address);
+  },
 };
 
 if (tg) {
@@ -515,12 +572,88 @@ function renderTempMail() {
       </ul>
     </section>` : ''}
 
-    <section class="tm-inbox">
-      <div class="icon">📭</div>
-      ${enabled ? 'ঠিকানা তৈরি করলে এখানে আপনার ইনবক্স দেখা যাবে।' : 'এই ফিচারটি চালু হলে এখানে আপনার ইনবক্স দেখা যাবে।'}
+    <section class="tm-inbox" id="tm-inbox">
+      ${cur ? '<p class="tm-empty">ইনবক্স লোড হচ্ছে…</p>' : '<div class="icon">📭</div><p class="tm-empty">ঠিকানা তৈরি করলে এখানে আপনার ইনবক্স দেখা যাবে।</p>'}
     </section>`;
 
   startTmTimer();
+  if (cur) loadInbox(cur);
+}
+
+/* ---------- Temp Mail actions ---------- */
+let tmBusy = false;
+let tmInboxTimer = null;
+
+async function loadInbox(entry) {
+  const box = $('#tm-inbox');
+  if (!box) return;
+  try {
+    const msgs = await TempMail.listMessages(entry);
+    if (!$('#tm-inbox')) return; // user navigated away
+    if (!msgs.length) {
+      box.innerHTML = '<div class="icon">📭</div><p class="tm-empty">এখনো কোনো মেইল আসেনি। কিছুক্ষণ পর রিফ্রেশ করুন।</p>';
+      return;
+    }
+    box.innerHTML = `<ul class="tm-msgs">${msgs.map((m) => `
+      <li>
+        <button class="tm-msg" data-msg="${esc(m.id)}">
+          <span class="tm-from">${esc(m.from?.name || m.from?.address || 'Unknown')}</span>
+          <span class="tm-subj">${esc(m.subject || '(no subject)')}</span>
+          <span class="tm-intro">${esc(m.intro || '')}</span>
+        </button>
+      </li>`).join('')}</ul>`;
+  } catch (err) {
+    if ($('#tm-inbox')) box.innerHTML = `<p class="tm-empty">ইনবক্স লোড করা যায়নি।</p>`;
+    console.error(err);
+  }
+}
+
+async function openMessage(msgId) {
+  const cur = currentAddress();
+  if (!cur) return;
+  try {
+    const m = await TempMail.readMessage(cur, msgId);
+    const body = (m.text || '').trim() || '(এই মেইলে টেক্সট নেই)';
+    openModal(`
+      <div class="sheet-grip"></div>
+      <div class="sheet-head"><h3 class="sheet-title">${esc(m.subject || '(no subject)')}</h3></div>
+      <p class="tm-from">${esc(m.from?.address || '')}</p>
+      <pre class="tm-body">${esc(body)}</pre>
+      <button class="btn" data-close>বন্ধ করুন</button>`);
+  } catch (err) {
+    toast('মেইলটি খোলা যায়নি');
+    console.error(err);
+  }
+}
+
+async function tmAction(action) {
+  if (tmBusy) return;
+  tmBusy = true;
+  try {
+    const cur = currentAddress();
+    if (action === 'create') {
+      toast('ঠিকানা তৈরি হচ্ছে…');
+      const entry = await TempMail.createAddress(state.tm.expiry);
+      state.tm.history = [entry, ...state.tm.history].slice(0, 20);
+      store.set('anonbar:tm:history', state.tm.history);
+      toast('নতুন ঠিকানা তৈরি হয়েছে');
+    } else if (action === 'refresh') {
+      if (cur) await loadInbox(cur);
+      toast('রিফ্রেশ হয়েছে');
+      return;
+    } else if (action === 'delete' && cur) {
+      await TempMail.deleteAddress(cur).catch(() => {});
+      state.tm.history = state.tm.history.filter((h) => h !== cur);
+      store.set('anonbar:tm:history', state.tm.history);
+      toast('ঠিকানা মুছে ফেলা হয়েছে');
+    }
+  } catch (err) {
+    toast('ব্যর্থ হয়েছে, আবার চেষ্টা করুন');
+    console.error(err);
+  } finally {
+    tmBusy = false;
+    renderTempMail();
+  }
 }
 
 /* ---------- Routing ---------- */
@@ -567,6 +700,14 @@ document.addEventListener('click', (e) => {
   // Copy a text value
   const copy = e.target.closest('[data-copy]');
   if (copy) { copyText(copy.dataset.copy); return; }
+
+  // Temp mail: create / refresh / delete
+  const act = e.target.closest('[data-action]');
+  if (act && !act.disabled) { tmAction(act.dataset.action); return; }
+
+  // Temp mail: open one message
+  const msg = e.target.closest('[data-msg]');
+  if (msg) { openMessage(msg.dataset.msg); return; }
 
   // Temp mail: expiry choice
   const expiry = e.target.closest('[data-expiry]');
