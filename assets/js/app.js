@@ -604,13 +604,28 @@ function renderTempMail() {
       <h3>Use in browser</h3>
       <p>This app could not reach the mail service from inside Telegram. You can still use it in your browser.</p>
       <a class="btn" data-ext href="https://mail.tm/" rel="noopener" style="margin:10px 0 0">Open mail.tm</a>
-    </section>` : ''}`;
+    </section>` : ''}
+    <section class="section">
+      <h3>Open a service in your browser</h3>
+      <div class="sites">${TM_SITES.map(([name, url]) =>
+        `<a class="site" data-ext href="${esc(url)}" rel="noopener"><span>${esc(name)}</span><span class="site-go">Open</span></a>`).join('')}</div>
+    </section>`;
 
   startTmTimer();
   if (cur) loadInbox(cur);
 }
 
 /* ---------- Temp Mail actions ---------- */
+/* Browser-based temp mail services (opened outside the Mini App) */
+const TM_SITES = [
+  ['mail.tm', 'https://mail.tm/'],
+  ['temp-mail.org', 'https://temp-mail.org/'],
+  ['1secmail', 'https://www.1secmail.com/'],
+  ['Guerrilla Mail', 'https://www.guerrillamail.com/'],
+  ['Maildrop', 'https://maildrop.cc/'],
+  ['YOPmail', 'https://yopmail.com/'],
+];
+
 let tmBusy = false;
 let tmInboxTimer = null;
 
