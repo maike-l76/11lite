@@ -631,6 +631,12 @@ const TM_SITES = [
   ['DropMail', 'https://dropmail.me/'],
   ['FakeMailGenerator', 'https://www.fakemailgenerator.com/'],
   ['TempInbox', 'https://tempinbox.com/'],
+  ['Tempail', 'https://tempail.com/'],
+  ['EmailFake', 'https://emailfake.com/'],
+  ['Temp-Mail.io', 'https://temp-mail.io/'],
+  ['Moakt', 'https://www.moakt.com/'],
+  ['Mohmal', 'https://mohmal.com/'],
+  ['Inboxes', 'https://inboxes.com/'],
 ];
 
 let tmBusy = false;

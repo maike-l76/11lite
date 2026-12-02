@@ -71,7 +71,10 @@ while (Date.now() < deadline) {
         text: WELCOME,
         parse_mode: 'Markdown',
         reply_markup: {
-          inline_keyboard: [[{ text: '📲 Open Apps', web_app: { url: APP_URL } }]],
+          inline_keyboard: [
+            [{ text: '📲 Open Apps', web_app: { url: APP_URL } }],
+            [{ text: '✉️ Temp Mail', web_app: { url: APP_URL + '#/temp-mail' } }],
+          ],
         },
       });
       console.log(`Reply sent to chat ${msg.chat.id}`);
