@@ -624,6 +624,13 @@ const TM_SITES = [
   ['Guerrilla Mail', 'https://www.guerrillamail.com/'],
   ['Maildrop', 'https://maildrop.cc/'],
   ['YOPmail', 'https://yopmail.com/'],
+  ['10 Minute Mail', 'https://10minutemail.com/'],
+  ['Mailinator', 'https://www.mailinator.com/'],
+  ['EmailOnDeck', 'https://www.emailondeck.com/'],
+  ['TempMailo', 'https://tempmailo.com/'],
+  ['DropMail', 'https://dropmail.me/'],
+  ['FakeMailGenerator', 'https://www.fakemailgenerator.com/'],
+  ['TempInbox', 'https://tempinbox.com/'],
 ];
 
 let tmBusy = false;
