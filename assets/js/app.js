@@ -209,10 +209,10 @@ function toast(msg) {
 }
 
 function copyText(text) {
-  if (!navigator.clipboard) return toast('কপি করা যাচ্ছে না');
+  if (!navigator.clipboard) return toast('Copying is not supported');
   navigator.clipboard.writeText(text)
-    .then(() => toast('কপি হয়েছে'))
-    .catch(() => toast('কপি করা যায়নি'));
+    .then(() => toast('Copied'))
+    .catch(() => toast('Could not copy'));
 }
 
 function shareApp(a) {
@@ -227,7 +227,7 @@ function shareApp(a) {
 function relDate(iso) {
   if (!iso) return '';
   const d = new Date(iso);
-  return isNaN(d) ? '' : d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
+  return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /* ---------- Icons ---------- */
@@ -281,11 +281,11 @@ function adRow(ad) {
     <a class="card ad" href="${esc(safeUrl(ad.url))}" data-ext rel="noopener sponsored">
       ${adMedia(ad, 'ic')}
       <div class="card-body">
-        <span class="ad-label">বিজ্ঞাপন</span>
+        <span class="ad-label">Ad</span>
         <h3>${esc(ad.title)}</h3>
         <p>${esc(ad.body || '')}</p>
       </div>
-      <span class="ad-cta">${esc(ad.cta || 'দেখুন')}</span>
+      <span class="ad-cta">${esc(ad.cta || 'View')}</span>
     </a>`;
 }
 
@@ -298,11 +298,11 @@ function adBanner(ad) {
     <a class="ad-banner" href="${esc(safeUrl(ad.url))}" data-ext rel="noopener sponsored">
       ${bg}
       <div class="ad-banner-text">
-        <span class="ad-label">বিজ্ঞাপন</span>
+        <span class="ad-label">Ad</span>
         <strong>${esc(ad.title)}</strong>
         ${ad.body ? `<span>${esc(ad.body)}</span>` : ''}
       </div>
-      <span class="ad-cta">${esc(ad.cta || 'দেখুন')}</span>
+      <span class="ad-cta">${esc(ad.cta || 'View')}</span>
     </a>`;
 }
 
@@ -344,21 +344,21 @@ function downloadWithAd(url, name) {
     <div class="sheet-grip" aria-hidden="true"></div>
     <div class="sheet-head">
       <span class="sheet-title">${esc(name)}</span>
-      <button class="icon-btn" data-close aria-label="বন্ধ করুন">${I.close}</button>
+      <button class="icon-btn" data-close aria-label="Close">${I.close}</button>
     </div>
     <a class="ad-card" href="${esc(safeUrl(ad.url))}" data-ext rel="noopener sponsored">
       ${adMedia(ad, 'ad-img')}
       <div class="ad-card-text">
-        <span class="ad-label">বিজ্ঞাপন</span>
+        <span class="ad-label">Ad</span>
         <h3>${esc(ad.title)}</h3>
         ${ad.body ? `<p>${esc(ad.body)}</p>` : ''}
       </div>
-      <span class="ad-cta">${esc(ad.cta || 'দেখুন')}</span>
+      <span class="ad-cta">${esc(ad.cta || 'View')}</span>
     </a>
     <button class="btn" id="dl-go" disabled>
-      <span>অপেক্ষা করুন · <span id="dl-sec">${left}</span></span>
+      <span>Please wait · <span id="dl-sec">${left}</span></span>
     </button>
-    <p class="fine">ডাউনলোড প্রস্তুত হলে বোতামটি সক্রিয় হবে।</p>`);
+    <p class="fine">The download button will activate when ready.</p>`);
 
   const go = $('#dl-go');
   countdownTimer = setInterval(() => {
@@ -370,7 +370,7 @@ function downloadWithAd(url, name) {
     clearInterval(countdownTimer);
     countdownTimer = null;
     go.disabled = false;
-    go.innerHTML = `${I.dl} APK ডাউনলোড করুন`;
+    go.innerHTML = `${I.dl} Download APK`;
     go.onclick = () => { closeModal(); openOut(url); };
   }, 1000);
 }
@@ -383,7 +383,7 @@ function categories() {
   return [...list, ...set];
 }
 
-const CHIP_LABEL = { [ALL]: 'সব', [FAV]: '★ পছন্দের' };
+const CHIP_LABEL = { [ALL]: 'All', [FAV]: '★ Favourites' };
 
 function setTab(name) {
   document.querySelectorAll('.tab').forEach((t) =>
@@ -407,7 +407,7 @@ function appRow(a) {
         </div>
         ${I.chev}
       </a>
-      <button class="fav ${on ? 'on' : ''}" data-fav="${esc(a.id)}" aria-pressed="${on}" aria-label="${on ? 'পছন্দ থেকে সরান' : 'পছন্দে যোগ করুন'}">${I.star}</button>
+      <button class="fav ${on ? 'on' : ''}" data-fav="${esc(a.id)}" aria-pressed="${on}" aria-label="${on ? 'Remove from favourites' : 'Add to favourites'}">${I.star}</button>
     </div>`;
 }
 
@@ -433,11 +433,11 @@ function renderList() {
 
   const toolbar = `
     <div class="toolbar">
-      <span class="tb-count">${items.length} টি অ্যাপ</span>
-      <label class="sort">সাজান
-        <select id="sort" aria-label="সাজানোর ধরন">
-          <option value="name" ${state.sort === 'name' ? 'selected' : ''}>নাম</option>
-          <option value="updated" ${state.sort === 'updated' ? 'selected' : ''}>নতুন আপডেট</option>
+      <span class="tb-count">${items.length} apps</span>
+      <label class="sort">Sort
+        <select id="sort" aria-label="Sort by">
+          <option value="name" ${state.sort === 'name' ? 'selected' : ''}>Name</option>
+          <option value="updated" ${state.sort === 'updated' ? 'selected' : ''}>Recently updated</option>
         </select>
       </label>
     </div>`;
@@ -455,7 +455,7 @@ function renderList() {
 
   $('#view').innerHTML = toolbar + (items.length
     ? `<div class="list">${html}</div>`
-    : `<div class="empty"><div class="big">${state.cat === FAV ? '☆' : '📦'}</div>${state.cat === FAV ? 'এখনো কোনো পছন্দের অ্যাপ নেই। তারকা চিহ্নে ট্যাপ করে যোগ করুন।' : 'এই ক্যাটাগরিতে কোনো অ্যাপ নেই।'}</div>`);
+    : `<div class="empty"><div class="big">${state.cat === FAV ? '☆' : '📦'}</div>${state.cat === FAV ? 'No favourites yet. Tap the star to add one.' : 'No apps in this category.'}</div>`);
   hookImages();
 }
 
@@ -464,23 +464,23 @@ function renderDetail(id) {
   const a = state.apps.find((x) => x.id === id);
   $('#chips').innerHTML = '';
   if (!a) {
-    $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>অ্যাপটি পাওয়া যায়নি।</div>`;
+    $('#view').innerHTML = `<div class="empty"><div class="big">🤷</div>App not found.</div>`;
     return;
   }
 
   const on = state.favs.has(a.id);
   const rows = [
     a.package && ['Package', a.package],
-    a.updatedAt && ['আপডেট', relDate(a.updatedAt) || a.updatedAt],
+    a.updatedAt && ['Updated', relDate(a.updatedAt) || a.updatedAt],
     a.minAndroid && ['Android', a.minAndroid + '+'],
-    a.size && ['সাইজ', a.size],
+    a.size && ['Size', a.size],
     a.sha256 && ['SHA-256', a.sha256],
   ].filter(Boolean);
 
   const banner = nextAd();
 
   $('#view').innerHTML = `
-    <a class="back" href="#/">${I.back}<span>সব অ্যাপ</span></a>
+    <a class="back" href="#/">${I.back}<span>All apps</span></a>
 
     <section class="hero">
       ${icon(a, 'ic xl')}
@@ -495,25 +495,25 @@ function renderDetail(id) {
       </div>
     </section>
 
-    <a class="btn" data-dl data-name="${esc(a.name)}" href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${I.dl} APK ডাউনলোড</a>
+    <a class="btn" data-dl data-name="${esc(a.name)}" href="${esc(safeUrl(a.downloadUrl))}" rel="noopener">${I.dl} Download APK</a>
     <div class="actions">
-      <button class="btn-ghost" data-share="${esc(a.id)}">${I.share} শেয়ার</button>
-      <button class="btn-ghost ${on ? 'on' : ''}" data-fav="${esc(a.id)}" aria-pressed="${on}">${I.star} ${on ? 'পছন্দে আছে' : 'পছন্দে যোগ'}</button>
+      <button class="btn-ghost" data-share="${esc(a.id)}">${I.share} Share</button>
+      <button class="btn-ghost ${on ? 'on' : ''}" data-fav="${esc(a.id)}" aria-pressed="${on}">${I.star} ${on ? 'Favourited' : 'Add to favourites'}</button>
     </div>
-    <p class="warn">${I.warn}<span>ইনস্টল করতে Android Settings-এ আপনার ব্রাউজার বা Telegram-এর জন্য "Install unknown apps" চালু করুন।</span></p>
+    <p class="warn">${I.warn}<span>To install, allow "Install unknown apps" for your browser or Telegram in Android Settings.</span></p>
 
     ${banner ? adBanner(banner) : ''}
 
     <section class="section">
-      <h3>বিবরণ</h3>
+      <h3>Description</h3>
       <p>${esc(a.description)}</p>
     </section>
 
-    ${a.changelog ? `<section class="section"><h3>নতুন কী</h3><p>${esc(a.changelog)}</p></section>` : ''}
+    ${a.changelog ? `<section class="section"><h3>What's new</h3><p>${esc(a.changelog)}</p></section>` : ''}
 
     ${rows.length ? `
     <section class="section">
-      <h3>বিস্তারিত</h3>
+      <h3>Details</h3>
       <dl class="info">
         ${rows.map(([k, v]) => `<div class="row"><dt>${esc(k)}</dt><dd class="${k === 'SHA-256' ? 'mono' : ''}">${esc(v)}</dd></div>`).join('')}
       </dl>
@@ -522,7 +522,7 @@ function renderDetail(id) {
 }
 
 /* ---------- Views: temp mail (UI ready, provider not connected) ---------- */
-const EXPIRY_OPTIONS = [[600, '১০ মিনিট'], [3600, '১ ঘণ্টা'], [86400, '২৪ ঘণ্টা']];
+const EXPIRY_OPTIONS = [[600, '10 min'], [3600, '1 hour'], [86400, '24 hours']];
 let tmTimer = null;
 
 function currentAddress() {
@@ -549,7 +549,7 @@ function startTmTimer() {
   const tick = () => {
     const left = cur.expiresAt - Date.now();
     if (left <= 0) {
-      el.textContent = 'মেয়াদ শেষ';
+      el.textContent = 'Expired';
       clearInterval(tmTimer);
       return;
     }
@@ -569,42 +569,42 @@ function renderTempMail() {
   $('#view').innerHTML = `
     <section class="tm-hero">
       <div class="tm-icon">${I.mail}</div>
-      <span class="badge">${enabled ? 'সক্রিয়' : 'শীঘ্রই আসছে'}</span>
-      <h2>টেম্পোরারি ইমেইল</h2>
-      <p>এক ট্যাপে একটি অস্থায়ী ইনবক্স তৈরি করুন, গোপনে মেইল গ্রহণ করুন, এবং মেয়াদ শেষে ঠিকানাটি নিজে থেকে বাতিল হবে।</p>
+      <span class="badge">${enabled ? 'Active' : 'Coming soon'}</span>
+      <h2>Temporary Email</h2>
+      <p>Create a disposable inbox in one tap. The address expires automatically when its time is up.</p>
     </section>
 
     <div class="tm-expiry">
-      <span>প্রদানকারী</span>
-      <div class="seg" role="radiogroup" aria-label="মেইল সেবা">
+      <span>Provider</span>
+      <div class="seg" role="radiogroup" aria-label="Mail provider">
         ${Object.entries(PROVIDERS).map(([k, v]) => `
           <button class="seg-btn ${state.tm.provider === k ? 'on' : ''}" data-provider="${k}" role="radio" aria-checked="${state.tm.provider === k}">${esc(v.name)}</button>`).join('')}
       </div>
     </div>
 
     <div class="tm-expiry">
-      <span>মেয়াদ</span>
-      <div class="seg" role="radiogroup" aria-label="ঠিকানার মেয়াদ">
+      <span>Expires in</span>
+      <div class="seg" role="radiogroup" aria-label="Address lifetime">
         ${EXPIRY_OPTIONS.map(([s, label]) => `
           <button class="seg-btn ${state.tm.expiry === s ? 'on' : ''}" data-expiry="${s}" role="radio" aria-checked="${state.tm.expiry === s}">${label}</button>`).join('')}
       </div>
     </div>
 
     <div class="tm-address">
-      <span class="tm-addr-text">${cur ? esc(cur.address) : 'এখনো কোনো ঠিকানা নেই'}</span>
-      ${cur ? `<button class="icon-btn" data-copy="${esc(cur.address)}" aria-label="ঠিকানা কপি করুন">${I.copy}</button>` : ''}
+      <span class="tm-addr-text">${cur ? esc(cur.address) : 'No address yet'}</span>
+      ${cur ? `<button class="icon-btn" data-copy="${esc(cur.address)}" aria-label="Copy address">${I.copy}</button>` : ''}
     </div>
-    ${cur?.expiresAt ? `<p class="tm-timer">বাকি সময়: <span id="tm-left"></span></p>` : ''}
+    ${cur?.expiresAt ? `<p class="tm-timer">Time left: <span id="tm-left"></span></p>` : ''}
 
     <div class="tm-actions">
-      <button class="tm-btn" data-action="create" ${enabled ? '' : 'disabled'}>তৈরি</button>
-      <button class="tm-btn" data-action="refresh" ${enabled && cur ? '' : 'disabled'}>রিফ্রেশ</button>
-      <button class="tm-btn" data-action="delete" ${enabled && cur ? '' : 'disabled'}>মুছুন</button>
+      <button class="tm-btn" data-action="create" ${enabled ? '' : 'disabled'}>Create</button>
+      <button class="tm-btn" data-action="refresh" ${enabled && cur ? '' : 'disabled'}>Refresh</button>
+      <button class="tm-btn" data-action="delete" ${enabled && cur ? '' : 'disabled'}>Delete</button>
     </div>
 
     ${history.length ? `
     <section class="section">
-      <h3>আগের ঠিকানা</h3>
+      <h3>Previous addresses</h3>
       <ul class="tm-history">
         ${history.map((h, i) => `
           <li>
@@ -612,14 +612,14 @@ function renderTempMail() {
               <span class="h-addr">${esc(h.address)}</span>
               <span class="h-date">${esc(providerOf(h).name)} · ${esc(relDate(h.createdAt ? new Date(h.createdAt).toISOString() : ''))}</span>
             </div>
-            <button class="icon-btn" data-copy="${esc(h.address)}" aria-label="কপি করুন">${I.copy}</button>
-            <button class="icon-btn" data-tm-remove="${i}" aria-label="ইতিহাস থেকে মুছুন">${I.trash}</button>
+            <button class="icon-btn" data-copy="${esc(h.address)}" aria-label="Copy">${I.copy}</button>
+            <button class="icon-btn" data-tm-remove="${i}" aria-label="Remove from history">${I.trash}</button>
           </li>`).join('')}
       </ul>
     </section>` : ''}
 
     <section class="tm-inbox" id="tm-inbox">
-      ${cur ? '<p class="tm-empty">ইনবক্স লোড হচ্ছে…</p>' : '<div class="icon">📭</div><p class="tm-empty">ঠিকানা তৈরি করলে এখানে আপনার ইনবক্স দেখা যাবে।</p>'}
+      ${cur ? '<p class="tm-empty">Loading inbox…</p>' : '<div class="icon">📭</div><p class="tm-empty">Create an address to see your inbox here.</p>'}
     </section>`;
 
   startTmTimer();
@@ -637,7 +637,7 @@ async function loadInbox(entry) {
     const msgs = await TempMail.listMessages(entry);
     if (!$('#tm-inbox')) return; // user navigated away
     if (!msgs.length) {
-      box.innerHTML = '<div class="icon">📭</div><p class="tm-empty">এখনো কোনো মেইল আসেনি। কিছুক্ষণ পর রিফ্রেশ করুন।</p>';
+      box.innerHTML = '<div class="icon">📭</div><p class="tm-empty">No messages yet. Refresh in a moment.</p>';
       return;
     }
     box.innerHTML = `<ul class="tm-msgs">${msgs.map((m) => `
@@ -649,7 +649,7 @@ async function loadInbox(entry) {
         </button>
       </li>`).join('')}</ul>`;
   } catch (err) {
-    if ($('#tm-inbox')) box.innerHTML = `<p class="tm-empty">ইনবক্স লোড করা যায়নি।</p>`;
+    if ($('#tm-inbox')) box.innerHTML = `<p class="tm-empty">Could not load the inbox.</p>`;
     console.error(err);
   }
 }
@@ -659,15 +659,15 @@ async function openMessage(msgId) {
   if (!cur) return;
   try {
     const m = await TempMail.readMessage(cur, msgId);
-    const body = (m.text || '').trim() || '(এই মেইলে টেক্সট নেই)';
+    const body = (m.text || '').trim() || '(No text in this message)';
     openModal(`
       <div class="sheet-grip"></div>
       <div class="sheet-head"><h3 class="sheet-title">${esc(m.subject || '(no subject)')}</h3></div>
       <p class="tm-from">${esc(m.from?.address || '')}</p>
       <pre class="tm-body">${esc(body)}</pre>
-      <button class="btn" data-close>বন্ধ করুন</button>`);
+      <button class="btn" data-close>Close</button>`);
   } catch (err) {
-    toast('মেইলটি খোলা যায়নি');
+    toast('Could not open the message');
     console.error(err);
   }
 }
@@ -678,23 +678,23 @@ async function tmAction(action) {
   try {
     const cur = currentAddress();
     if (action === 'create') {
-      toast('ঠিকানা তৈরি হচ্ছে…');
+      toast('Creating address…');
       const entry = await TempMail.createAddress(state.tm.expiry, state.tm.provider);
       state.tm.history = [entry, ...state.tm.history].slice(0, 20);
       store.set('anonbar:tm:history', state.tm.history);
-      toast('নতুন ঠিকানা তৈরি হয়েছে');
+      toast('New address created');
     } else if (action === 'refresh') {
       if (cur) await loadInbox(cur);
-      toast('রিফ্রেশ হয়েছে');
+      toast('Refreshed');
       return;
     } else if (action === 'delete' && cur) {
       await TempMail.deleteAddress(cur).catch(() => {});
       state.tm.history = state.tm.history.filter((h) => h !== cur);
       store.set('anonbar:tm:history', state.tm.history);
-      toast('ঠিকানা মুছে ফেলা হয়েছে');
+      toast('Address deleted');
     }
   } catch (err) {
-    toast('ব্যর্থ হয়েছে, আবার চেষ্টা করুন');
+    toast('Failed. Please try again');
     console.error(err);
   } finally {
     tmBusy = false;
@@ -827,8 +827,8 @@ function showError() {
   $('#view').innerHTML = `
     <div class="empty">
       <div class="big">⚠️</div>
-      ক্যাটালগ লোড করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।
-      <div class="retry"><button class="btn-ghost" id="retry">আবার চেষ্টা করুন</button></div>
+      Could not load the catalogue. Check your connection and try again.
+      <div class="retry"><button class="btn-ghost" id="retry">Try again</button></div>
     </div>`;
   $('#retry').onclick = () => { $('#view').innerHTML = skeletonHTML(); init(); };
 }
